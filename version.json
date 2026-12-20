@@ -1,7 +1,7 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "channel": "stable",
-  "notes": "Initial update channel. No downloadable game package published yet.",
+  "notes": "First source update via launcher; Godot 4.8 FPS starter",
   "package_url": null,
   "sha256": null
 }
