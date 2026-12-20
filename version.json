@@ -1,7 +1,7 @@
 {
-  "version": "1.5.0",
+  "version": "1.5.1",
   "channel": "stable",
-  "notes": "Procedural pixelated stone texture and richer shader sun glow",
+  "notes": "Improved 32x32 stone pixel art with mineral plates, cracks, chips and a controlled gray palette",
   "package_url": null,
   "sha256": null
 }
