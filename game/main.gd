@@ -19,16 +19,29 @@ func _build_world() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.10, 0.16, 0.24)
+	env.background_color = Color(0.42, 0.68, 0.93)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.65, 0.76, 0.95)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.35
 	environment.environment = env
 	add_child(environment)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 1.2
+	sun.light_energy = 1.5
+	sun.light_color = Color(1.0, 0.94, 0.78)
+	sun.shadow_enabled = true
 	add_child(sun)
+	var sun_disc := MeshInstance3D.new()
+	var sun_mesh := SphereMesh.new()
+	sun_mesh.radius = 5.0
+	sun_mesh.height = 10.0
+	sun_disc.mesh = sun_mesh
+	sun_disc.position = Vector3(80, 110, -120)
+	var sun_material := StandardMaterial3D.new()
+	sun_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sun_material.albedo_color = Color(1.0, 0.92, 0.52)
+	sun_disc.material_override = sun_material
+	add_child(sun_disc)
 	_make_box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.18, 0.24, 0.25))
 	_make_sphere(Vector3(0, 1.0, 0), 1.0, Color(0.95, 0.18, 0.12))
 	_make_sphere(Vector3(0, 3.2, 0), 0.8, Color(0.15, 0.55, 1.0))
