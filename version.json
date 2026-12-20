@@ -1,7 +1,7 @@
 {
-  "version": "1.9.0",
+  "version": "1.9.1",
   "channel": "stable",
-  "notes": "Modern LED streetlight, glossy wet pavement and Forward+ screen-space reflections",
+  "notes": "Removed all directional sunlight at night; rebuilt the modern LED streetlight with a clean straight pole and joined arm",
   "package_url": null,
   "sha256": null
 }
