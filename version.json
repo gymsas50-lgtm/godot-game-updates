@@ -1,7 +1,7 @@
 {
-  "version": "1.5.2",
+  "version": "1.5.3",
   "channel": "stable",
-  "notes": "Rolled back experimental stone texture to investigate gray screen",
+  "notes": "Improved pixel stone texture using the stable procedural noise method",
   "package_url": null,
   "sha256": null
 }
