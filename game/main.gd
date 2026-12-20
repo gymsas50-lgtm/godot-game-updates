@@ -27,6 +27,10 @@ func _build_world() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.10, 0.14, 0.25)
 	env.ambient_light_energy = 0.13
+	env.ssr_enabled = true
+	env.ssr_max_steps = 64
+	env.ssr_fade_in = 0.15
+	env.ssr_fade_out = 2.0
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-12, -55, 0)
 	sun.light_energy = 0.025
@@ -70,9 +74,9 @@ func _build_evening_ground() -> void:
 	plane.size = Vector3(120, 1, 120)
 	visual.mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.085, 0.10, 0.14)
-	mat.roughness = 0.78
-	mat.metallic = 0.12
+	mat.albedo_color = Color(0.10, 0.12, 0.16)
+	mat.roughness = 0.14
+	mat.metallic = 0.62
 	visual.material_override = mat
 	floor_body.add_child(visual)
 	var collision := CollisionShape3D.new()
@@ -103,77 +107,45 @@ func _lamp_cylinder(pos: Vector3, height: float, top: float, bottom: float, mate
 	add_child(visual)
 
 func _build_lamp() -> void:
-	# Decorative forged-metal lantern with tapered shaft, gold trim and glass panels.
+	# Modern LED streetlight: tapered graphite pole and slim cantilever luminaire.
 	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color(0.055, 0.075, 0.10)
-	metal.metallic = 0.82
-	metal.roughness = 0.28
-	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color(0.48, 0.31, 0.15)
-	bronze.metallic = 0.75
-	bronze.roughness = 0.32
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(1.0, 0.77, 0.40, 0.40)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glass.emission_enabled = true
-	glass.emission = Color(1.0, 0.56, 0.20)
-	glass.emission_energy_multiplier = 1.8
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	metal.albedo_color = Color(0.095, 0.115, 0.145)
+	metal.metallic = 0.78
+	metal.roughness = 0.32
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.20, 0.23, 0.28)
+	trim.metallic = 0.7
+	trim.roughness = 0.4
+	var led := StandardMaterial3D.new()
+	led.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	led.albedo_color = Color(0.92, 0.96, 1.0)
+	led.emission_enabled = true
+	led.emission = Color(0.78, 0.87, 1.0)
+	led.emission_energy_multiplier = 3.5
 	_lamp_cylinder(Vector3(0, 0.08, 0), 0.16, 0.20, 0.23, metal)
-	_lamp_cylinder(Vector3(0, 0.24, 0), 0.16, 0.15, 0.19, bronze)
-	_lamp_cylinder(Vector3(0, 1.75, 0), 2.8, 0.085, 0.17, metal)
-	_lamp_cylinder(Vector3(0, 3.19, 0), 0.22, 0.14, 0.10, bronze)
-	_lamp_cylinder(Vector3(0, 3.85, 0), 1.15, 0.075, 0.105, metal)
-	for y in [0.56, 2.9, 3.48, 4.35]:
-		_lamp_cylinder(Vector3(0, y, 0), 0.065, 0.14, 0.14, bronze)
-	# Decorative horizontal arm and reinforcing bracket.
-	_lamp_box(Vector3(0.64, 4.38, 0), Vector3(1.36, 0.12, 0.16), metal)
-	_lamp_box(Vector3(1.24, 4.31, 0), Vector3(0.18, 0.18, 0.18), bronze)
-	var brace := MeshInstance3D.new()
-	var brace_mesh := CylinderMesh.new()
-	brace_mesh.top_radius = 0.055
-	brace_mesh.bottom_radius = 0.055
-	brace_mesh.height = 1.30
-	brace.mesh = brace_mesh
-	brace.position = Vector3(0.54, 3.99, 0)
-	brace.rotation.z = -0.70
-	brace.material_override = metal
-	add_child(brace)
-	# Square lantern with metal frames, amber panes and ornamental cap.
-	var cx := 1.30
-	var cy := 4.08
-	_lamp_box(Vector3(cx, cy - 0.35, 0), Vector3(0.70, 0.10, 0.70), bronze)
-	_lamp_box(Vector3(cx, cy + 0.37, 0), Vector3(0.78, 0.10, 0.78), metal)
-	_lamp_box(Vector3(cx, cy + 0.46, 0), Vector3(0.54, 0.12, 0.54), bronze)
-	for dx in [-0.31, 0.31]:
-		for dz in [-0.31, 0.31]:
-			_lamp_box(Vector3(cx + dx, cy, dz), Vector3(0.065, 0.70, 0.065), metal)
-	_lamp_box(Vector3(cx, cy, -0.32), Vector3(0.56, 0.58, 0.025), glass)
-	_lamp_box(Vector3(cx, cy, 0.32), Vector3(0.56, 0.58, 0.025), glass)
-	_lamp_box(Vector3(cx - 0.32, cy, 0), Vector3(0.025, 0.58, 0.56), glass)
-	_lamp_box(Vector3(cx + 0.32, cy, 0), Vector3(0.025, 0.58, 0.56), glass)
-	var bulb := MeshInstance3D.new()
-	var bulb_mesh := SphereMesh.new()
-	bulb_mesh.radius = 0.15
-	bulb_mesh.height = 0.30
-	bulb.mesh = bulb_mesh
-	bulb.position = Vector3(cx, cy, 0)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1.0, 0.90, 0.62)
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.75, 0.38)
-	glow.emission_energy_multiplier = 4.0
-	bulb.material_override = glow
-	add_child(bulb)
+	_lamp_cylinder(Vector3(0, 2.3, 0), 4.5, 0.085, 0.16, metal)
+	_lamp_cylinder(Vector3(0, 4.55, 0), 0.12, 0.10, 0.10, trim)
+	# Slender angled arm reaching out from the pole.
+	var arm := MeshInstance3D.new()
+	var arm_mesh := CylinderMesh.new()
+	arm_mesh.top_radius = 0.065
+	arm_mesh.bottom_radius = 0.085
+	arm_mesh.height = 1.8
+	arm.mesh = arm_mesh
+	arm.position = Vector3(0.78, 4.83, 0)
+	arm.rotation.z = -1.27
+	arm.material_override = metal
+	add_child(arm)
+	_lamp_box(Vector3(1.69, 5.08, 0), Vector3(1.12, 0.15, 0.40), metal)
+	_lamp_box(Vector3(1.69, 4.995, 0), Vector3(0.94, 0.035, 0.29), led)
+	_lamp_box(Vector3(1.69, 5.17, 0), Vector3(0.86, 0.045, 0.28), trim)
+	# Light is placed below the fixture to avoid self-shadowing and light the wet ground.
 	var light := OmniLight3D.new()
-	light.position = Vector3(cx, cy - 0.10, 0)
-	light.light_color = Color(1.0, 0.70, 0.38)
-	light.light_energy = 4.0
-	light.omni_range = 17.0
+	light.position = Vector3(1.69, 4.84, 0)
+	light.light_color = Color(0.80, 0.88, 1.0)
+	light.light_energy = 5.0
+	light.omni_range = 19.0
 	light.shadow_enabled = false
-	light.shadow_bias = 0.12
 	add_child(light)
 
 func _build_player() -> void:
@@ -197,7 +169,7 @@ func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = Label.new()
-	info.text = "WASD move | SPACE jump | ESC cursor | Evening lighting test"
+	info.text = "WASD move | SPACE jump | ESC cursor | Night | wet reflections | LED streetlight"
 	info.position = Vector2(16, 16)
 	ui.add_child(info)
 	fps_label = Label.new()
