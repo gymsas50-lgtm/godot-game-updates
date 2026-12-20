@@ -13,6 +13,7 @@ var fps_label: Label
 func _ready() -> void:
 	Engine.max_fps = 0
 	Engine.physics_ticks_per_second = 120
+	get_viewport().msaa_3d = Viewport.MSAA_4X
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	_build_world()
@@ -128,11 +129,14 @@ func _build_ui() -> void:
 	fps_label.position = Vector2(16, 44)
 	fps_label.text = "FPS: ... | uncapped"
 	ui.add_child(fps_label)
-	var crosshair := Label.new()
-	crosshair.text = "+"
-	crosshair.add_theme_font_size_override("font_size", 26)
+	var crosshair := ColorRect.new()
+	crosshair.color = Color(1.0, 1.0, 1.0, 1.0)
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crosshair.set_anchors_preset(Control.PRESET_CENTER)
-	crosshair.position = Vector2(-7, -15)
+	crosshair.offset_left = -2.0
+	crosshair.offset_top = -2.0
+	crosshair.offset_right = 2.0
+	crosshair.offset_bottom = 2.0
 	ui.add_child(crosshair)
 
 func _process(_delta: float) -> void:
