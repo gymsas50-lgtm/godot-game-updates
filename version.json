@@ -1,7 +1,7 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "channel": "stable",
-  "notes": "Added a climbable yellow rectangular platform beside the spheres",
+  "notes": "Enabled directional sunlight shadows, visible sun and daytime blue sky",
   "package_url": null,
   "sha256": null
 }
