@@ -30,11 +30,6 @@ func _build_world() -> void:
 	sun.light_energy = 1.2
 	add_child(sun)
 	_make_box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.18, 0.24, 0.25))
-	for i in range(-3, 4):
-		_make_box(Vector3(float(i) * 4.0, 1.5, -12), Vector3(2.0, 3.0, 2.0), Color(0.19, 0.39, 0.53))
-	_make_box(Vector3(-7, 1.5, 3), Vector3(2, 3, 8), Color(0.29, 0.38, 0.53))
-	_make_box(Vector3(6, 1.5, 5), Vector3(5, 3, 2), Color(0.34, 0.34, 0.48))
-	_make_box(Vector3(0, 0.8, -5), Vector3(2, 1.6, 2), Color(0.2, 0.63, 0.58))
 
 func _make_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
