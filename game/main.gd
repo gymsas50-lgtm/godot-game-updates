@@ -18,30 +18,42 @@ func _ready() -> void:
 func _build_world() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.42, 0.68, 0.93)
+	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.65, 0.76, 0.95)
 	env.ambient_light_energy = 0.35
-	environment.environment = env
-	add_child(environment)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -35, 0)
 	sun.light_energy = 1.5
 	sun.light_color = Color(1.0, 0.94, 0.78)
 	sun.shadow_enabled = true
 	add_child(sun)
-	var sun_disc := MeshInstance3D.new()
-	var sun_mesh := SphereMesh.new()
-	sun_mesh.radius = 5.0
-	sun_mesh.height = 10.0
-	sun_disc.mesh = sun_mesh
-	sun_disc.position = Vector3(80, 110, -120)
-	var sun_material := StandardMaterial3D.new()
-	sun_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sun_material.albedo_color = Color(1.0, 0.92, 0.52)
-	sun_disc.material_override = sun_material
-	add_child(sun_disc)
+	var sky_shader := Shader.new()
+	sky_shader.code = """shader_type sky;
+uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
+void sky() {
+    vec3 dir = normalize(EYEDIR);
+    float horizon = smoothstep(-0.15, 0.7, dir.y);
+    vec3 sky_blue = mix(vec3(0.78, 0.88, 0.98), vec3(0.12, 0.43, 0.86), horizon);
+    float below = smoothstep(-0.3, -0.02, dir.y);
+    vec3 color = mix(vec3(0.72, 0.78, 0.82), sky_blue, below);
+    float angle_to_sun = max(dot(dir, normalize(sun_direction)), 0.0);
+    float disc = smoothstep(0.9993, 0.9997, angle_to_sun);
+    float glow = pow(angle_to_sun, 90.0) * 0.28;
+    color += vec3(1.0, 0.82, 0.45) * glow;
+    color = mix(color, vec3(1.0, 0.94, 0.72), disc);
+    COLOR = color;
+}
+"""
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = sky_shader
+	# DirectionalLight3D shines along its local -Z; +Z points toward the sun.
+	sky_material.set_shader_parameter("sun_direction", sun.global_transform.basis.z.normalized())
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	env.sky = sky
+	environment.environment = env
+	add_child(environment)
 	_make_box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.18, 0.24, 0.25))
 	_make_sphere(Vector3(0, 1.0, 0), 1.0, Color(0.95, 0.18, 0.12))
 	_make_sphere(Vector3(0, 3.2, 0), 0.8, Color(0.15, 0.55, 1.0))
