@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "channel": "stable",
-  "notes": "Uncapped FPS, VSync off, 120Hz physics and live FPS counter",
+  "notes": "Enabled 4x MSAA anti-aliasing and changed crosshair to a small white dot",
   "package_url": null,
   "sha256": null
 }
