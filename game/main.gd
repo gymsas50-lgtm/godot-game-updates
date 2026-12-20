@@ -8,8 +8,12 @@ var player: CharacterBody3D
 var head: Node3D
 var camera: Camera3D
 var info: Label
+var fps_label: Label
 
 func _ready() -> void:
+	Engine.max_fps = 0
+	Engine.physics_ticks_per_second = 120
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	_build_world()
 	_build_player()
@@ -120,12 +124,19 @@ func _build_ui() -> void:
 	info.text = "WASD - move | SPACE - jump | ESC - cursor | click - capture"
 	info.position = Vector2(16, 16)
 	ui.add_child(info)
+	fps_label = Label.new()
+	fps_label.position = Vector2(16, 44)
+	fps_label.text = "FPS: ... | uncapped"
+	ui.add_child(fps_label)
 	var crosshair := Label.new()
 	crosshair.text = "+"
 	crosshair.add_theme_font_size_override("font_size", 26)
 	crosshair.set_anchors_preset(Control.PRESET_CENTER)
 	crosshair.position = Vector2(-7, -15)
 	ui.add_child(crosshair)
+
+func _process(_delta: float) -> void:
+	fps_label.text = "FPS: %d | uncapped" % Engine.get_frames_per_second()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
