@@ -30,6 +30,16 @@ func _build_world() -> void:
 	sun.light_energy = 1.2
 	add_child(sun)
 	_make_box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.18, 0.24, 0.25))
+	var ball := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	ball.mesh = sphere
+	ball.position = Vector3(0, 1.0, 0)
+	var ball_material := StandardMaterial3D.new()
+	ball_material.albedo_color = Color(0.95, 0.18, 0.12)
+	ball.material_override = ball_material
+	add_child(ball)
 
 func _make_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
