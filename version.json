@@ -1,7 +1,7 @@
 {
-  "version": "1.5.3",
+  "version": "1.6.0",
   "channel": "stable",
-  "notes": "Improved pixel stone texture using the stable procedural noise method",
+  "notes": "Evening lighting demo: seamless ground, sunset sky shader, warm emissive streetlamp with shadows",
   "package_url": null,
   "sha256": null
 }
