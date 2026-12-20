@@ -47,14 +47,16 @@ void sky() {
     vec3 color = mix(vec3(0.63, 0.73, 0.83), sky_blue, above);
     float sun_dot = clamp(dot(dir, sun_dir), 0.0, 1.0);
     float angle = acos(clamp(sun_dot, -1.0, 1.0));
-    float warm_haze = exp(-angle * 5.0) * 0.24;
-    float broad_glow = exp(-angle * 18.0) * 0.55;
-    float inner_glow = exp(-angle * 75.0) * 0.65;
+    float warm_haze = exp(-angle * 4.0) * 0.32;
+    float broad_glow = exp(-angle * 15.0) * 0.72;
+    float inner_glow = exp(-angle * 60.0) * 0.85;
     float sun_disc = 1.0 - smoothstep(0.008, 0.012, angle);
     color += vec3(1.0, 0.62, 0.27) * warm_haze;
     color += vec3(1.0, 0.83, 0.52) * broad_glow;
     color += vec3(1.0, 0.95, 0.79) * inner_glow;
-    color = mix(color, vec3(1.0, 0.98, 0.88), sun_disc);
+    float corona = pow(max(sin(angle * 180.0 + sin(angle * 390.0) * 0.6), 0.0), 4.0) * exp(-angle * 80.0) * 0.13;
+    color += vec3(1.0, 0.84, 0.52) * corona;
+    color = mix(color, vec3(1.0, 0.98, 0.87), sun_disc);
     COLOR = color;
 
 }
@@ -75,7 +77,8 @@ func _generate_stone_layer() -> void:
 	var stone_mesh := BoxMesh.new()
 	stone_mesh.size = Vector3(0.995, 1.0, 0.995)
 	var stone_material := StandardMaterial3D.new()
-	stone_material.albedo_color = Color(0.48, 0.50, 0.53)
+	stone_material.albedo_texture = _make_stone_texture()
+	stone_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	stone_material.roughness = 0.95
 	stone_mesh.material = stone_material
 	var blocks := MultiMesh.new()
@@ -98,6 +101,21 @@ func _generate_stone_layer() -> void:
 	collision.shape = shape
 	floor_body.add_child(collision)
 	add_child(floor_body)
+
+func _make_stone_texture() -> ImageTexture:
+	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 42017
+	noise.frequency = 0.12
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 3
+	for y in range(32):
+		for x in range(32):
+			var value := noise.get_noise_2d(float(x), float(y))
+			var grain := noise.get_noise_2d(float(x) * 3.7 + 80.0, float(y) * 3.7)
+			var shade := clampf(0.49 + value * 0.27 + grain * 0.10, 0.25, 0.75)
+			image.set_pixel(x, y, Color(shade * 0.96, shade * 0.99, shade * 1.04))
+	return ImageTexture.create_from_image(image)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
