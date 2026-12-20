@@ -103,6 +103,8 @@ func _generate_stone_layer() -> void:
 	add_child(floor_body)
 
 func _make_stone_texture() -> ImageTexture:
+	# Pixelated stone with layered patches, chips and darker mineral veins.
+	# Keep the proven FastNoiseLite/ImageTexture pipeline.
 	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	var noise := FastNoiseLite.new()
 	noise.seed = 42017
@@ -111,10 +113,18 @@ func _make_stone_texture() -> ImageTexture:
 	noise.fractal_octaves = 3
 	for y in range(32):
 		for x in range(32):
-			var value := noise.get_noise_2d(float(x), float(y))
-			var grain := noise.get_noise_2d(float(x) * 3.7 + 80.0, float(y) * 3.7)
-			var shade := clampf(0.49 + value * 0.27 + grain * 0.10, 0.25, 0.75)
-			image.set_pixel(x, y, Color(shade * 0.96, shade * 0.99, shade * 1.04))
+			var px := float(x)
+			var py := float(y)
+			var value := noise.get_noise_2d(px, py)
+			var grain := noise.get_noise_2d(px * 3.7 + 80.0, py * 3.7)
+			var patch := noise.get_noise_2d(px * 0.55 + 120.0, py * 0.55 - 75.0)
+			var shade := 0.51 + value * 0.24 + grain * 0.09 + patch * 0.12
+			if patch < -0.22 and grain < 0.08:
+				shade -= 0.11
+			if grain > 0.35:
+				shade += 0.07
+			shade = clampf(round(shade * 12.0) / 12.0, 0.25, 0.83)
+			image.set_pixel(x, y, Color(shade * 0.95, shade * 0.98, shade * 1.03))
 	return ImageTexture.create_from_image(image)
 
 func _build_player() -> void:
