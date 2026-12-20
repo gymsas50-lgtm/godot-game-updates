@@ -1,7 +1,7 @@
 {
-  "version": "1.6.0",
+  "version": "1.7.0",
   "channel": "stable",
-  "notes": "Evening lighting demo: seamless ground, sunset sky shader, warm emissive streetlamp with shadows",
+  "notes": "Detailed vintage streetlamp with sculpted metal pole, gold trim, amber lantern glass and warm shadow-casting light",
   "package_url": null,
   "sha256": null
 }
