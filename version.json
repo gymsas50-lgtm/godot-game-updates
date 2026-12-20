@@ -1,7 +1,7 @@
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "channel": "stable",
-  "notes": "Enabled directional sunlight shadows, visible sun and daytime blue sky",
+  "notes": "Shader sky with gradient, sun disc and glow; sun aligned with shadow direction",
   "package_url": null,
   "sha256": null
 }
