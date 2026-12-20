@@ -31,17 +31,8 @@ func _build_world() -> void:
 	env.ssr_max_steps = 64
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-12, -55, 0)
-	sun.light_energy = 0.025
-	sun.light_color = Color(0.35, 0.47, 0.80)
-	sun.shadow_enabled = false
-	sun.shadow_blur = 2.5
-	sun.directional_shadow_max_distance = 55.0
-	add_child(sun)
 	var sky_shader := Shader.new()
 	sky_shader.code = """shader_type sky;
-uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 void sky() {
     vec3 dir = normalize(EYEDIR);
     float h = smoothstep(-0.15, 0.7, dir.y);
@@ -56,8 +47,6 @@ void sky() {
 """
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = sky_shader
-	# DirectionalLight3D shines along its local -Z; +Z points toward the sun.
-	sky_material.set_shader_parameter("sun_direction", sun.global_transform.basis.z.normalized())
 	var sky := Sky.new()
 	sky.sky_material = sky_material
 	env.sky = sky
@@ -107,44 +96,30 @@ func _lamp_cylinder(pos: Vector3, height: float, top: float, bottom: float, mate
 	add_child(visual)
 
 func _build_lamp() -> void:
-	# Modern LED streetlight: tapered graphite pole and slim cantilever luminaire.
+	# Clean contemporary streetlight with a continuous upright and a compact LED head.
 	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color(0.095, 0.115, 0.145)
-	metal.metallic = 0.78
-	metal.roughness = 0.32
-	var trim := StandardMaterial3D.new()
-	trim.albedo_color = Color(0.20, 0.23, 0.28)
-	trim.metallic = 0.7
-	trim.roughness = 0.4
-	var led := StandardMaterial3D.new()
-	led.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	led.albedo_color = Color(0.92, 0.96, 1.0)
-	led.emission_enabled = true
-	led.emission = Color(0.78, 0.87, 1.0)
-	led.emission_energy_multiplier = 3.5
-	_lamp_cylinder(Vector3(0, 0.08, 0), 0.16, 0.20, 0.23, metal)
-	_lamp_cylinder(Vector3(0, 2.3, 0), 4.5, 0.085, 0.16, metal)
-	_lamp_cylinder(Vector3(0, 4.55, 0), 0.12, 0.10, 0.10, trim)
-	# Slender angled arm reaching out from the pole.
-	var arm := MeshInstance3D.new()
-	var arm_mesh := CylinderMesh.new()
-	arm_mesh.top_radius = 0.065
-	arm_mesh.bottom_radius = 0.085
-	arm_mesh.height = 1.8
-	arm.mesh = arm_mesh
-	arm.position = Vector3(0.78, 4.83, 0)
-	arm.rotation.z = -1.27
-	arm.material_override = metal
-	add_child(arm)
-	_lamp_box(Vector3(1.69, 5.08, 0), Vector3(1.12, 0.15, 0.40), metal)
-	_lamp_box(Vector3(1.69, 4.995, 0), Vector3(0.94, 0.035, 0.29), led)
-	_lamp_box(Vector3(1.69, 5.17, 0), Vector3(0.86, 0.045, 0.28), trim)
-	# Light is placed below the fixture to avoid self-shadowing and light the wet ground.
+	metal.albedo_color = Color(0.12, 0.14, 0.17)
+	metal.metallic = 0.72
+	metal.roughness = 0.37
+	var diffuser := StandardMaterial3D.new()
+	diffuser.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	diffuser.albedo_color = Color(0.83, 0.91, 1.0)
+	diffuser.emission_enabled = true
+	diffuser.emission = Color(0.73, 0.83, 1.0)
+	diffuser.emission_energy_multiplier = 2.4
+	# The shaft starts flush with the ground; no oversized foot or floating pieces.
+	_lamp_cylinder(Vector3(0, 2.35, 0), 4.7, 0.085, 0.14, metal)
+	# A single horizontal arm, physically joined to the pole.
+	_lamp_box(Vector3(0.72, 4.60, 0), Vector3(1.48, 0.12, 0.13), metal)
+	# Slim flat rectangular luminaire, mounted on the arm's far end.
+	_lamp_box(Vector3(1.72, 4.57, 0), Vector3(1.00, 0.15, 0.40), metal)
+	_lamp_box(Vector3(1.72, 4.482, 0), Vector3(0.84, 0.025, 0.31), diffuser)
+	# White downward lighting, no self-shadow artifacts.
 	var light := OmniLight3D.new()
-	light.position = Vector3(1.69, 4.84, 0)
-	light.light_color = Color(0.80, 0.88, 1.0)
-	light.light_energy = 5.0
-	light.omni_range = 19.0
+	light.position = Vector3(1.72, 4.32, 0)
+	light.light_color = Color(0.82, 0.89, 1.0)
+	light.light_energy = 4.0
+	light.omni_range = 17.0
 	light.shadow_enabled = false
 	add_child(light)
 
