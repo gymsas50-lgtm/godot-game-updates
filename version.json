@@ -1,7 +1,7 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "channel": "stable",
-  "notes": "Detailed vintage streetlamp with sculpted metal pole, gold trim, amber lantern glass and warm shadow-casting light",
+  "notes": "Deep starry night, dark ambient lighting, cleaner lamp base, and lamp shadows disabled to avoid visual artifacts",
   "package_url": null,
   "sha256": null
 }
