@@ -1,7 +1,7 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "channel": "stable",
-  "notes": "Removed all map obstacles; flat ground remains",
+  "notes": "Added a large red sphere at the center of the map",
   "package_url": null,
   "sha256": null
 }
