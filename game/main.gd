@@ -9,7 +9,6 @@ var head: Node3D
 var camera: Camera3D
 var info: Label
 var fps_label: Label
-var held_money: RigidBody3D
 
 func _ready() -> void:
 	Engine.max_fps = 0
@@ -69,98 +68,36 @@ void sky() {
 	env.sky = sky
 	environment.environment = env
 	add_child(environment)
-	_make_box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.18, 0.24, 0.25))
-	_make_sphere(Vector3(0, 1.0, 0), 1.0, Color(0.95, 0.18, 0.12))
-	_make_sphere(Vector3(0, 3.2, 0), 0.8, Color(0.15, 0.55, 1.0))
-	_make_box(Vector3(4.0, 0.5, 0.0), Vector3(3.0, 1.0, 3.0), Color(0.9, 0.65, 0.2))
-	for i in range(5):
-		_make_money(Vector3(-3.0 + float(i) * 0.8, 0.25, 4.0))
+	_generate_stone_layer()
 
-func _make_money(pos: Vector3) -> void:
-	var bill := RigidBody3D.new()
-	bill.position = pos
-	bill.mass = 0.15
-	bill.add_to_group("money")
-	var mesh_instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.65, 0.06, 0.34)
-	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.15, 0.62, 0.29)
-	mesh_instance.material_override = material
-	bill.add_child(mesh_instance)
-	var mark := MeshInstance3D.new()
-	var mark_mesh := BoxMesh.new()
-	mark_mesh.size = Vector3(0.19, 0.008, 0.24)
-	mark.mesh = mark_mesh
-	mark.position.y = 0.035
-	var mark_material := StandardMaterial3D.new()
-	mark_material.albedo_color = Color(0.9, 0.82, 0.35)
-	mark.material_override = mark_material
-	bill.add_child(mark)
+func _generate_stone_layer() -> void:
+	# One voxel layer, 32 x 32 blocks, with a single efficient collision floor.
+	var stone_mesh := BoxMesh.new()
+	stone_mesh.size = Vector3(0.995, 1.0, 0.995)
+	var stone_material := StandardMaterial3D.new()
+	stone_material.albedo_color = Color(0.48, 0.50, 0.53)
+	stone_material.roughness = 0.95
+	stone_mesh.material = stone_material
+	var blocks := MultiMesh.new()
+	blocks.transform_format = MultiMesh.TRANSFORM_3D
+	blocks.mesh = stone_mesh
+	blocks.instance_count = 32 * 32
+	var index := 0
+	for x in range(-16, 16):
+		for z in range(-16, 16):
+			blocks.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(float(x) + 0.5, -0.5, float(z) + 0.5)))
+			index += 1
+	var surface := MultiMeshInstance3D.new()
+	surface.multimesh = blocks
+	add_child(surface)
+	var floor_body := StaticBody3D.new()
+	floor_body.position = Vector3(0, -0.5, 0)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.65, 0.06, 0.34)
+	shape.size = Vector3(32, 1, 32)
 	collision.shape = shape
-	bill.add_child(collision)
-	add_child(bill)
-
-func _try_pick_money() -> void:
-	var from := camera.global_position
-	var to := from + -camera.global_transform.basis.z * 5.0
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		var object: Object = hit["collider"]
-		if object is RigidBody3D and object.is_in_group("money"):
-			held_money = object as RigidBody3D
-			held_money.freeze = true
-			held_money.linear_velocity = Vector3.ZERO
-			held_money.angular_velocity = Vector3.ZERO
-
-func _drop_money() -> void:
-	if is_instance_valid(held_money):
-		held_money.freeze = false
-		held_money.linear_velocity = Vector3.ZERO
-	held_money = null
-
-func _make_sphere(pos: Vector3, radius: float, color: Color) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	var visual := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = radius
-	sphere.height = radius * 2.0
-	visual.mesh = sphere
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	visual.material_override = material
-	body.add_child(visual)
-	var collision := CollisionShape3D.new()
-	var shape := SphereShape3D.new()
-	shape.radius = radius
-	collision.shape = shape
-	body.add_child(collision)
-	add_child(body)
-
-func _make_box(pos: Vector3, size: Vector3, color: Color) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	var mesh_instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	mesh_instance.material_override = material
-	body.add_child(mesh_instance)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	body.add_child(shape)
-	add_child(body)
+	floor_body.add_child(collision)
+	add_child(floor_body)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -183,7 +120,7 @@ func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = Label.new()
-	info.text = "WASD move | SPACE jump | hold LMB on money to grab | release to drop | ESC cursor"
+	info.text = "WASD move | SPACE jump | ESC cursor | Stone layer: 32 x 32"
 	info.position = Vector2(16, 16)
 	ui.add_child(info)
 	fps_label = Label.new()
@@ -206,23 +143,14 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			else:
-				_try_pick_money()
-		else:
-			_drop_money()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		player.rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		head.rotate_x(-event.relative.y * MOUSE_SENSITIVITY)
 		head.rotation.x = clamp(head.rotation.x, -1.5, 1.5)
 
 func _physics_process(delta: float) -> void:
-	if is_instance_valid(held_money):
-		var target := camera.global_position - camera.global_transform.basis.z * 2.2
-		held_money.global_position = held_money.global_position.lerp(target, min(1.0, delta * 16.0))
 	if not player.is_on_floor():
 		player.velocity.y -= 9.8 * delta
 	if Input.is_key_pressed(KEY_SPACE) and player.is_on_floor():
