@@ -63,9 +63,11 @@ func _build_evening_ground() -> void:
 	plane.size = Vector3(120, 1, 120)
 	visual.mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.13, 0.145, 0.17)
-	mat.roughness = 0.48
-	mat.metallic = 0.08
+	mat.albedo_color = Color(0.20, 0.22, 0.25)
+	mat.albedo_texture = _make_asphalt_texture()
+	mat.uv1_scale = Vector3(32, 32, 1)
+	mat.roughness = 0.68
+	mat.metallic = 0.02
 	visual.material_override = mat
 	floor_body.add_child(visual)
 	var collision := CollisionShape3D.new()
@@ -74,6 +76,53 @@ func _build_evening_ground() -> void:
 	collision.shape = shape
 	floor_body.add_child(collision)
 	add_child(floor_body)
+	# Thin glossy puddles lie flush with the road; they reflect the LED without turning
+	# the entire surface into a mirror. Fixed positions keep the test repeatable.
+	var puddle_mat := StandardMaterial3D.new()
+	puddle_mat.albedo_color = Color(0.18, 0.23, 0.30)
+	puddle_mat.roughness = 0.12
+	puddle_mat.metallic = 0.32
+	puddle_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var puddles := [
+		Vector3(1.7, 0.006, 0.2),
+		Vector3(3.1, 0.006, 1.8),
+		Vector3(-1.3, 0.006, -0.8),
+		Vector3(0.6, 0.006, 3.4),
+		Vector3(4.0, 0.006, -2.0),
+		Vector3(-2.7, 0.006, 2.4)
+	]
+	var sizes := [
+		Vector2(1.5, 0.85),
+		Vector2(1.0, 0.6),
+		Vector2(1.2, 0.75),
+		Vector2(1.7, 0.9),
+		Vector2(1.1, 0.7),
+		Vector2(0.9, 0.55)
+	]
+	for i in range(puddles.size()):
+		var patch := MeshInstance3D.new()
+		var mesh := PlaneMesh.new()
+		mesh.size = sizes[i]
+		patch.mesh = mesh
+		patch.position = puddles[i]
+		patch.rotation.y = float(i) * 0.63
+		patch.material_override = puddle_mat
+		add_child(patch)
+
+func _make_asphalt_texture() -> ImageTexture:
+	var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 19873
+	noise.frequency = 0.19
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 3
+	for y in range(128):
+		for x in range(128):
+			var fine := noise.get_noise_2d(float(x), float(y))
+			var coarse := noise.get_noise_2d(float(x) * 0.18 + 40.0, float(y) * 0.18)
+			var shade := clampf(0.58 + fine * 0.21 + coarse * 0.16, 0.22, 0.85)
+			image.set_pixel(x, y, Color(shade * 0.92, shade * 0.95, shade))
+	return ImageTexture.create_from_image(image)
 
 func _lamp_box(pos: Vector3, size: Vector3, material: Material) -> void:
 	var visual := MeshInstance3D.new()
