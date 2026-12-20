@@ -32,6 +32,7 @@ func _build_world() -> void:
 	_make_box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.18, 0.24, 0.25))
 	_make_sphere(Vector3(0, 1.0, 0), 1.0, Color(0.95, 0.18, 0.12))
 	_make_sphere(Vector3(0, 3.2, 0), 0.8, Color(0.15, 0.55, 1.0))
+	_make_box(Vector3(4.0, 0.5, 0.0), Vector3(3.0, 1.0, 3.0), Color(0.9, 0.65, 0.2))
 
 func _make_sphere(pos: Vector3, radius: float, color: Color) -> void:
 	var body := StaticBody3D.new()
