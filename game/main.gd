@@ -25,12 +25,12 @@ func _build_world() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.65, 0.76, 0.95)
-	env.ambient_light_energy = 0.35
+	env.ambient_light_color = Color(0.20, 0.25, 0.43)
+	env.ambient_light_energy = 0.20
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 1.5
-	sun.light_color = Color(1.0, 0.94, 0.78)
+	sun.rotation_degrees = Vector3(-12, -55, 0)
+	sun.light_energy = 0.38
+	sun.light_color = Color(1.0, 0.47, 0.27)
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.5
 	sun.directional_shadow_max_distance = 55.0
@@ -40,25 +40,18 @@ func _build_world() -> void:
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 void sky() {
     vec3 dir = normalize(EYEDIR);
-    vec3 sun_dir = normalize(sun_direction);
-    float h = smoothstep(-0.15, 0.75, dir.y);
-    vec3 sky_blue = mix(vec3(0.73, 0.86, 0.99), vec3(0.09, 0.35, 0.76), h);
-    float above = smoothstep(-0.25, 0.02, dir.y);
-    vec3 color = mix(vec3(0.63, 0.73, 0.83), sky_blue, above);
-    float sun_dot = clamp(dot(dir, sun_dir), 0.0, 1.0);
-    float angle = acos(clamp(sun_dot, -1.0, 1.0));
-    float warm_haze = exp(-angle * 4.0) * 0.32;
-    float broad_glow = exp(-angle * 15.0) * 0.72;
-    float inner_glow = exp(-angle * 60.0) * 0.85;
-    float sun_disc = 1.0 - smoothstep(0.008, 0.012, angle);
-    color += vec3(1.0, 0.62, 0.27) * warm_haze;
-    color += vec3(1.0, 0.83, 0.52) * broad_glow;
-    color += vec3(1.0, 0.95, 0.79) * inner_glow;
-    float corona = pow(max(sin(angle * 180.0 + sin(angle * 390.0) * 0.6), 0.0), 4.0) * exp(-angle * 80.0) * 0.13;
-    color += vec3(1.0, 0.84, 0.52) * corona;
-    color = mix(color, vec3(1.0, 0.98, 0.87), sun_disc);
-    COLOR = color;
-
+    vec3 sd = normalize(sun_direction);
+    float h = smoothstep(-0.18, 0.65, dir.y);
+    vec3 horizon = vec3(0.91, 0.39, 0.29);
+    vec3 zenith = vec3(0.025, 0.045, 0.16);
+    vec3 col = mix(horizon, zenith, h);
+    col = mix(vec3(0.08, 0.085, 0.15), col, smoothstep(-0.22, 0.03, dir.y));
+    float angle = acos(clamp(dot(dir, sd), -1.0, 1.0));
+    col += vec3(1.0, 0.33, 0.12) * exp(-angle * 4.5) * 0.43;
+    col += vec3(1.0, 0.63, 0.32) * exp(-angle * 24.0) * 0.55;
+    float disc = 1.0 - smoothstep(0.010, 0.015, angle);
+    col = mix(col, vec3(1.0, 0.82, 0.58), disc);
+    COLOR = col;
 }
 """
 	var sky_material := ShaderMaterial.new()
@@ -70,62 +63,82 @@ void sky() {
 	env.sky = sky
 	environment.environment = env
 	add_child(environment)
-	_generate_stone_layer()
+	_build_evening_ground()
+	_build_lamp()
 
-func _generate_stone_layer() -> void:
-	# One voxel layer, 32 x 32 blocks, with a single efficient collision floor.
-	var stone_mesh := BoxMesh.new()
-	stone_mesh.size = Vector3(0.995, 1.0, 0.995)
-	var stone_material := StandardMaterial3D.new()
-	stone_material.albedo_texture = _make_stone_texture()
-	stone_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	stone_material.roughness = 0.95
-	stone_mesh.material = stone_material
-	var blocks := MultiMesh.new()
-	blocks.transform_format = MultiMesh.TRANSFORM_3D
-	blocks.mesh = stone_mesh
-	blocks.instance_count = 32 * 32
-	var index := 0
-	for x in range(-16, 16):
-		for z in range(-16, 16):
-			blocks.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(float(x) + 0.5, -0.5, float(z) + 0.5)))
-			index += 1
-	var surface := MultiMeshInstance3D.new()
-	surface.multimesh = blocks
-	add_child(surface)
+func _build_evening_ground() -> void:
 	var floor_body := StaticBody3D.new()
 	floor_body.position = Vector3(0, -0.5, 0)
+	var visual := MeshInstance3D.new()
+	var plane := BoxMesh.new()
+	plane.size = Vector3(120, 1, 120)
+	visual.mesh = plane
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.19, 0.22, 0.29)
+	mat.roughness = 0.78
+	mat.metallic = 0.12
+	visual.material_override = mat
+	floor_body.add_child(visual)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(32, 1, 32)
+	shape.size = Vector3(120, 1, 120)
 	collision.shape = shape
 	floor_body.add_child(collision)
 	add_child(floor_body)
 
-func _make_stone_texture() -> ImageTexture:
-	# Pixelated stone with layered patches, chips and darker mineral veins.
-	# Keep the proven FastNoiseLite/ImageTexture pipeline.
-	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	var noise := FastNoiseLite.new()
-	noise.seed = 42017
-	noise.frequency = 0.12
-	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-	noise.fractal_octaves = 3
-	for y in range(32):
-		for x in range(32):
-			var px := float(x)
-			var py := float(y)
-			var value := noise.get_noise_2d(px, py)
-			var grain := noise.get_noise_2d(px * 3.7 + 80.0, py * 3.7)
-			var patch := noise.get_noise_2d(px * 0.55 + 120.0, py * 0.55 - 75.0)
-			var shade := 0.51 + value * 0.24 + grain * 0.09 + patch * 0.12
-			if patch < -0.22 and grain < 0.08:
-				shade -= 0.11
-			if grain > 0.35:
-				shade += 0.07
-			shade = clampf(round(shade * 12.0) / 12.0, 0.25, 0.83)
-			image.set_pixel(x, y, Color(shade * 0.95, shade * 0.98, shade * 1.03))
-	return ImageTexture.create_from_image(image)
+func _build_lamp() -> void:
+	# Tall warm streetlight with visible emissive bulb and real point lighting.
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.095
+	pole_mesh.bottom_radius = 0.14
+	pole_mesh.height = 4.5
+	pole.mesh = pole_mesh
+	pole.position = Vector3(0, 2.25, 0)
+	var dark_metal := StandardMaterial3D.new()
+	dark_metal.albedo_color = Color(0.095, 0.105, 0.14)
+	dark_metal.metallic = 0.65
+	dark_metal.roughness = 0.35
+	pole.material_override = dark_metal
+	add_child(pole)
+	var arm := MeshInstance3D.new()
+	var arm_mesh := BoxMesh.new()
+	arm_mesh.size = Vector3(1.3, 0.12, 0.14)
+	arm.mesh = arm_mesh
+	arm.position = Vector3(0.58, 4.45, 0)
+	arm.material_override = dark_metal
+	add_child(arm)
+	var housing := MeshInstance3D.new()
+	var housing_mesh := CylinderMesh.new()
+	housing_mesh.top_radius = 0.39
+	housing_mesh.bottom_radius = 0.32
+	housing_mesh.height = 0.22
+	housing.mesh = housing_mesh
+	housing.position = Vector3(1.12, 4.33, 0)
+	housing.material_override = dark_metal
+	add_child(housing)
+	var bulb := MeshInstance3D.new()
+	var bulb_mesh := SphereMesh.new()
+	bulb_mesh.radius = 0.20
+	bulb_mesh.height = 0.40
+	bulb.mesh = bulb_mesh
+	bulb.position = Vector3(1.12, 4.15, 0)
+	var glow_material := StandardMaterial3D.new()
+	glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_material.albedo_color = Color(1.0, 0.77, 0.39)
+	glow_material.emission_enabled = true
+	glow_material.emission = Color(1.0, 0.64, 0.24)
+	glow_material.emission_energy_multiplier = 3.0
+	bulb.material_override = glow_material
+	add_child(bulb)
+	var light := OmniLight3D.new()
+	light.position = Vector3(1.12, 4.05, 0)
+	light.light_color = Color(1.0, 0.67, 0.34)
+	light.light_energy = 3.4
+	light.omni_range = 16.0
+	light.shadow_enabled = true
+	light.shadow_bias = 0.12
+	add_child(light)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -148,7 +161,7 @@ func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = Label.new()
-	info.text = "WASD move | SPACE jump | ESC cursor | Stone layer: 32 x 32"
+	info.text = "WASD move | SPACE jump | ESC cursor | Evening lighting test"
 	info.position = Vector2(16, 16)
 	ui.add_child(info)
 	fps_label = Label.new()
