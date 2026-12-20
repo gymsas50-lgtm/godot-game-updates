@@ -1,7 +1,7 @@
 {
-  "version": "1.9.1",
+  "version": "1.9.2",
   "channel": "stable",
-  "notes": "Removed all directional sunlight at night; rebuilt the modern LED streetlight with a clean straight pole and joined arm",
+  "notes": "Fixed night lighting: downward LED spotlight, darker sky, rougher wet asphalt and reduced blown-out reflections",
   "package_url": null,
   "sha256": null
 }
