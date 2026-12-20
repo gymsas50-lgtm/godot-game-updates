@@ -1,7 +1,7 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "channel": "stable",
-  "notes": "First source update via launcher; Godot 4.8 FPS starter",
+  "notes": "Removed all map obstacles; flat ground remains",
   "package_url": null,
   "sha256": null
 }
