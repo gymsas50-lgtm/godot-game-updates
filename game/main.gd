@@ -1,0 +1,111 @@
+extends Node3D
+
+const SPEED := 6.0
+const JUMP_VELOCITY := 5.2
+const MOUSE_SENSITIVITY := 0.0025
+
+var player: CharacterBody3D
+var head: Node3D
+var camera: Camera3D
+var info: Label
+
+func _ready() -> void:
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	_build_world()
+	_build_player()
+	_build_ui()
+
+func _build_world() -> void:
+	var environment := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.10, 0.16, 0.24)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.65, 0.76, 0.95)
+	env.ambient_light_energy = 0.7
+	environment.environment = env
+	add_child(environment)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55, -35, 0)
+	sun.light_energy = 1.2
+	add_child(sun)
+	_make_box(Vector3(0, -0.5, 0), Vector3(34, 1, 34), Color(0.18, 0.24, 0.25))
+	for i in range(-3, 4):
+		_make_box(Vector3(float(i) * 4.0, 1.5, -12), Vector3(2.0, 3.0, 2.0), Color(0.19, 0.39, 0.53))
+	_make_box(Vector3(-7, 1.5, 3), Vector3(2, 3, 8), Color(0.29, 0.38, 0.53))
+	_make_box(Vector3(6, 1.5, 5), Vector3(5, 3, 2), Color(0.34, 0.34, 0.48))
+	_make_box(Vector3(0, 0.8, -5), Vector3(2, 1.6, 2), Color(0.2, 0.63, 0.58))
+
+func _make_box(pos: Vector3, size: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+
+func _build_player() -> void:
+	player = CharacterBody3D.new()
+	player.position = Vector3(0, 2, 8)
+	var collider := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.8
+	collider.shape = capsule
+	player.add_child(collider)
+	head = Node3D.new()
+	head.position.y = 0.65
+	player.add_child(head)
+	camera = Camera3D.new()
+	camera.current = true
+	head.add_child(camera)
+	add_child(player)
+
+func _build_ui() -> void:
+	var ui := CanvasLayer.new()
+	add_child(ui)
+	info = Label.new()
+	info.text = "WASD - move | SPACE - jump | ESC - cursor | click - capture"
+	info.position = Vector2(16, 16)
+	ui.add_child(info)
+	var crosshair := Label.new()
+	crosshair.text = "+"
+	crosshair.add_theme_font_size_override("font_size", 26)
+	crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair.position = Vector2(-7, -15)
+	ui.add_child(crosshair)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		player.rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
+		head.rotate_x(-event.relative.y * MOUSE_SENSITIVITY)
+		head.rotation.x = clamp(head.rotation.x, -1.5, 1.5)
+
+func _physics_process(delta: float) -> void:
+	if not player.is_on_floor():
+		player.velocity.y -= 9.8 * delta
+	if Input.is_key_pressed(KEY_SPACE) and player.is_on_floor():
+		player.velocity.y = JUMP_VELOCITY
+	var direction := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W): direction.y -= 1
+	if Input.is_key_pressed(KEY_S): direction.y += 1
+	if Input.is_key_pressed(KEY_A): direction.x -= 1
+	if Input.is_key_pressed(KEY_D): direction.x += 1
+	var movement := player.global_transform.basis * Vector3(direction.x, 0, direction.y).normalized()
+	player.velocity.x = movement.x * SPEED
+	player.velocity.z = movement.z * SPEED
+	player.move_and_slide()
