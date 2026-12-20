@@ -1,7 +1,7 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.0",
   "channel": "stable",
-  "notes": "Deep starry night, dark ambient lighting, cleaner lamp base, and lamp shadows disabled to avoid visual artifacts",
+  "notes": "Modern LED streetlight, glossy wet pavement and Forward+ screen-space reflections",
   "package_url": null,
   "sha256": null
 }
