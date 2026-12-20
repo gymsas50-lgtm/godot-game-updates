@@ -25,13 +25,13 @@ func _build_world() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.20, 0.25, 0.43)
-	env.ambient_light_energy = 0.20
+	env.ambient_light_color = Color(0.10, 0.14, 0.25)
+	env.ambient_light_energy = 0.13
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-12, -55, 0)
-	sun.light_energy = 0.38
-	sun.light_color = Color(1.0, 0.47, 0.27)
-	sun.shadow_enabled = true
+	sun.light_energy = 0.025
+	sun.light_color = Color(0.35, 0.47, 0.80)
+	sun.shadow_enabled = false
 	sun.shadow_blur = 2.5
 	sun.directional_shadow_max_distance = 55.0
 	add_child(sun)
@@ -40,17 +40,13 @@ func _build_world() -> void:
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 void sky() {
     vec3 dir = normalize(EYEDIR);
-    vec3 sd = normalize(sun_direction);
-    float h = smoothstep(-0.18, 0.65, dir.y);
-    vec3 horizon = vec3(0.91, 0.39, 0.29);
-    vec3 zenith = vec3(0.025, 0.045, 0.16);
-    vec3 col = mix(horizon, zenith, h);
-    col = mix(vec3(0.08, 0.085, 0.15), col, smoothstep(-0.22, 0.03, dir.y));
-    float angle = acos(clamp(dot(dir, sd), -1.0, 1.0));
-    col += vec3(1.0, 0.33, 0.12) * exp(-angle * 4.5) * 0.43;
-    col += vec3(1.0, 0.63, 0.32) * exp(-angle * 24.0) * 0.55;
-    float disc = 1.0 - smoothstep(0.010, 0.015, angle);
-    col = mix(col, vec3(1.0, 0.82, 0.58), disc);
+    float h = smoothstep(-0.15, 0.7, dir.y);
+    vec3 col = mix(vec3(0.035, 0.055, 0.11), vec3(0.004, 0.009, 0.032), h);
+    col = mix(vec3(0.015, 0.019, 0.036), col, smoothstep(-0.20, 0.02, dir.y));
+    vec3 star_grid = floor(dir * 360.0);
+    float seed = fract(sin(dot(star_grid, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float star = step(0.9988, seed) * smoothstep(0.0, 0.15, dir.y);
+    col += vec3(0.62, 0.76, 1.0) * star * 0.7;
     COLOR = col;
 }
 """
@@ -74,7 +70,7 @@ func _build_evening_ground() -> void:
 	plane.size = Vector3(120, 1, 120)
 	visual.mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.19, 0.22, 0.29)
+	mat.albedo_color = Color(0.085, 0.10, 0.14)
 	mat.roughness = 0.78
 	mat.metallic = 0.12
 	visual.material_override = mat
@@ -124,12 +120,12 @@ func _build_lamp() -> void:
 	glass.emission = Color(1.0, 0.56, 0.20)
 	glass.emission_energy_multiplier = 1.8
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_lamp_cylinder(Vector3(0, 0.13, 0), 0.26, 0.37, 0.45, metal)
-	_lamp_cylinder(Vector3(0, 0.34, 0), 0.20, 0.27, 0.34, bronze)
+	_lamp_cylinder(Vector3(0, 0.08, 0), 0.16, 0.20, 0.23, metal)
+	_lamp_cylinder(Vector3(0, 0.24, 0), 0.16, 0.15, 0.19, bronze)
 	_lamp_cylinder(Vector3(0, 1.75, 0), 2.8, 0.085, 0.17, metal)
 	_lamp_cylinder(Vector3(0, 3.19, 0), 0.22, 0.14, 0.10, bronze)
 	_lamp_cylinder(Vector3(0, 3.85, 0), 1.15, 0.075, 0.105, metal)
-	for y in [0.56, 1.02, 2.9, 3.48, 4.35]:
+	for y in [0.56, 2.9, 3.48, 4.35]:
 		_lamp_cylinder(Vector3(0, y, 0), 0.065, 0.14, 0.14, bronze)
 	# Decorative horizontal arm and reinforcing bracket.
 	_lamp_box(Vector3(0.64, 4.38, 0), Vector3(1.36, 0.12, 0.16), metal)
@@ -176,7 +172,7 @@ func _build_lamp() -> void:
 	light.light_color = Color(1.0, 0.70, 0.38)
 	light.light_energy = 4.0
 	light.omni_range = 17.0
-	light.shadow_enabled = true
+	light.shadow_enabled = false
 	light.shadow_bias = 0.12
 	add_child(light)
 
