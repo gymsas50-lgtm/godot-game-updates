@@ -1,7 +1,7 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "channel": "stable",
-  "notes": "Replaced props with generated 32x32 one-layer stone voxel terrain",
+  "notes": "Procedural pixelated stone texture and richer shader sun glow",
   "package_url": null,
   "sha256": null
 }
