@@ -1,7 +1,7 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "channel": "stable",
-  "notes": "Added a blue sphere floating above the red sphere",
+  "notes": "Added solid collision to both red and blue spheres",
   "package_url": null,
   "sha256": null
 }
