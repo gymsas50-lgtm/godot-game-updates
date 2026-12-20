@@ -103,44 +103,18 @@ func _generate_stone_layer() -> void:
 	add_child(floor_body)
 
 func _make_stone_texture() -> ImageTexture:
-	# Hand-tuned pixel-stone: layered rock plates, fine chips and thin seams.
 	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	var plates := FastNoiseLite.new()
-	plates.seed = 4721
-	plates.noise_type = FastNoiseLite.TYPE_CELLULAR
-	plates.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN
-	plates.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
-	plates.frequency = 0.105
-	var rough := FastNoiseLite.new()
-	rough.seed = 8391
-	rough.frequency = 0.19
-	rough.fractal_type = FastNoiseLite.FRACTAL_FBM
-	rough.fractal_octaves = 3
-	var chips := FastNoiseLite.new()
-	chips.seed = 2218
-	chips.frequency = 0.42
-	var palette := PackedFloat32Array([0.27, 0.33, 0.39, 0.45, 0.51, 0.57, 0.63, 0.70])
+	var noise := FastNoiseLite.new()
+	noise.seed = 42017
+	noise.frequency = 0.12
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 3
 	for y in range(32):
 		for x in range(32):
-			var px := float(x)
-			var py := float(y)
-			var plate := plates.get_noise_2d(px, py)
-			var detail := rough.get_noise_2d(px, py)
-			var fleck := chips.get_noise_2d(px, py)
-			var shade := 0.46 + plate * 0.16 + detail * 0.14 + fleck * 0.065
-			# Dark irregular hairline cracks between mineral plates.
-			var edge_x := abs(plates.get_noise_2d(px + 1.0, py) - plates.get_noise_2d(px - 1.0, py))
-			var edge_y := abs(plates.get_noise_2d(px, py + 1.0) - plates.get_noise_2d(px, py - 1.0))
-			if maxf(edge_x, edge_y) > 0.24:
-				shade -= 0.13
-			# Small sharp highlights on individual stone chips.
-			if fleck > 0.48:
-				shade += 0.085
-			elif fleck < -0.52:
-				shade -= 0.075
-			var idx := clampi(int(round((shade - 0.27) / 0.43 * 7.0)), 0, 7)
-			var v := palette[idx]
-			image.set_pixel(x, y, Color(v * 0.95, v * 0.975, v * 1.025))
+			var value := noise.get_noise_2d(float(x), float(y))
+			var grain := noise.get_noise_2d(float(x) * 3.7 + 80.0, float(y) * 3.7)
+			var shade := clampf(0.49 + value * 0.27 + grain * 0.10, 0.25, 0.75)
+			image.set_pixel(x, y, Color(shade * 0.96, shade * 0.99, shade * 1.04))
 	return ImageTexture.create_from_image(image)
 
 func _build_player() -> void:
