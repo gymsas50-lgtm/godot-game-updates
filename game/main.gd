@@ -25,10 +25,10 @@ func _build_world() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.10, 0.14, 0.25)
-	env.ambient_light_energy = 0.13
+	env.ambient_light_color = Color(0.055, 0.075, 0.14)
+	env.ambient_light_energy = 0.08
 	env.ssr_enabled = true
-	env.ssr_max_steps = 64
+	env.ssr_max_steps = 48
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
 	var sky_shader := Shader.new()
@@ -36,8 +36,8 @@ func _build_world() -> void:
 void sky() {
     vec3 dir = normalize(EYEDIR);
     float h = smoothstep(-0.15, 0.7, dir.y);
-    vec3 col = mix(vec3(0.035, 0.055, 0.11), vec3(0.004, 0.009, 0.032), h);
-    col = mix(vec3(0.015, 0.019, 0.036), col, smoothstep(-0.20, 0.02, dir.y));
+    vec3 col = mix(vec3(0.012, 0.021, 0.047), vec3(0.002, 0.004, 0.015), h);
+    col = mix(vec3(0.006, 0.010, 0.022), col, smoothstep(-0.20, 0.02, dir.y));
     vec3 star_grid = floor(dir * 360.0);
     float seed = fract(sin(dot(star_grid, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     float star = step(0.9988, seed) * smoothstep(0.0, 0.15, dir.y);
@@ -63,9 +63,9 @@ func _build_evening_ground() -> void:
 	plane.size = Vector3(120, 1, 120)
 	visual.mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.10, 0.12, 0.16)
-	mat.roughness = 0.14
-	mat.metallic = 0.62
+	mat.albedo_color = Color(0.13, 0.145, 0.17)
+	mat.roughness = 0.48
+	mat.metallic = 0.08
 	visual.material_override = mat
 	floor_body.add_child(visual)
 	var collision := CollisionShape3D.new()
@@ -106,7 +106,7 @@ func _build_lamp() -> void:
 	diffuser.albedo_color = Color(0.83, 0.91, 1.0)
 	diffuser.emission_enabled = true
 	diffuser.emission = Color(0.73, 0.83, 1.0)
-	diffuser.emission_energy_multiplier = 2.4
+	diffuser.emission_energy_multiplier = 1.3
 	# The shaft starts flush with the ground; no oversized foot or floating pieces.
 	_lamp_cylinder(Vector3(0, 2.35, 0), 4.7, 0.085, 0.14, metal)
 	# A single horizontal arm, physically joined to the pole.
@@ -114,12 +114,15 @@ func _build_lamp() -> void:
 	# Slim flat rectangular luminaire, mounted on the arm's far end.
 	_lamp_box(Vector3(1.72, 4.57, 0), Vector3(1.00, 0.15, 0.40), metal)
 	_lamp_box(Vector3(1.72, 4.482, 0), Vector3(0.84, 0.025, 0.31), diffuser)
-	# White downward lighting, no self-shadow artifacts.
-	var light := OmniLight3D.new()
-	light.position = Vector3(1.72, 4.32, 0)
-	light.light_color = Color(0.82, 0.89, 1.0)
-	light.light_energy = 4.0
-	light.omni_range = 17.0
+	# Downward-facing cone rather than an omnidirectional light.
+	var light := SpotLight3D.new()
+	light.position = Vector3(1.72, 4.36, 0)
+	light.rotation_degrees = Vector3(-90, 0, 0)
+	light.light_color = Color(0.83, 0.90, 1.0)
+	light.light_energy = 8.0
+	light.spot_range = 14.0
+	light.spot_angle = 52.0
+	light.spot_angle_attenuation = 0.65
 	light.shadow_enabled = false
 	add_child(light)
 
