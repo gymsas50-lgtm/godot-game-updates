@@ -33,22 +33,31 @@ func _build_world() -> void:
 	sun.light_energy = 1.5
 	sun.light_color = Color(1.0, 0.94, 0.78)
 	sun.shadow_enabled = true
+	sun.shadow_blur = 2.5
+	sun.directional_shadow_max_distance = 55.0
 	add_child(sun)
 	var sky_shader := Shader.new()
 	sky_shader.code = """shader_type sky;
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 void sky() {
     vec3 dir = normalize(EYEDIR);
-    float horizon = smoothstep(-0.15, 0.7, dir.y);
-    vec3 sky_blue = mix(vec3(0.78, 0.88, 0.98), vec3(0.12, 0.43, 0.86), horizon);
-    float below = smoothstep(-0.3, -0.02, dir.y);
-    vec3 color = mix(vec3(0.72, 0.78, 0.82), sky_blue, below);
-    float angle_to_sun = max(dot(dir, normalize(sun_direction)), 0.0);
-    float disc = smoothstep(0.9993, 0.9997, angle_to_sun);
-    float glow = pow(angle_to_sun, 90.0) * 0.28;
-    color += vec3(1.0, 0.82, 0.45) * glow;
-    color = mix(color, vec3(1.0, 0.94, 0.72), disc);
+    vec3 sun_dir = normalize(sun_direction);
+    float h = smoothstep(-0.15, 0.75, dir.y);
+    vec3 sky_blue = mix(vec3(0.73, 0.86, 0.99), vec3(0.09, 0.35, 0.76), h);
+    float above = smoothstep(-0.25, 0.02, dir.y);
+    vec3 color = mix(vec3(0.63, 0.73, 0.83), sky_blue, above);
+    float sun_dot = clamp(dot(dir, sun_dir), 0.0, 1.0);
+    float angle = acos(clamp(sun_dot, -1.0, 1.0));
+    float warm_haze = exp(-angle * 5.0) * 0.24;
+    float broad_glow = exp(-angle * 18.0) * 0.55;
+    float inner_glow = exp(-angle * 75.0) * 0.65;
+    float sun_disc = 1.0 - smoothstep(0.008, 0.012, angle);
+    color += vec3(1.0, 0.62, 0.27) * warm_haze;
+    color += vec3(1.0, 0.83, 0.52) * broad_glow;
+    color += vec3(1.0, 0.95, 0.79) * inner_glow;
+    color = mix(color, vec3(1.0, 0.98, 0.88), sun_disc);
     COLOR = color;
+
 }
 """
 	var sky_material := ShaderMaterial.new()
