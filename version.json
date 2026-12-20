@@ -1,7 +1,7 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "channel": "stable",
-  "notes": "Improved 32x32 stone pixel art with mineral plates, cracks, chips and a controlled gray palette",
+  "notes": "Rolled back experimental stone texture to investigate gray screen",
   "package_url": null,
   "sha256": null
 }
