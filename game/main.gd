@@ -86,56 +86,96 @@ func _build_evening_ground() -> void:
 	floor_body.add_child(collision)
 	add_child(floor_body)
 
+func _lamp_box(pos: Vector3, size: Vector3, material: Material) -> void:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.position = pos
+	visual.material_override = material
+	add_child(visual)
+
+func _lamp_cylinder(pos: Vector3, height: float, top: float, bottom: float, material: Material) -> void:
+	var visual := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	visual.mesh = mesh
+	visual.position = pos
+	visual.material_override = material
+	add_child(visual)
+
 func _build_lamp() -> void:
-	# Tall warm streetlight with visible emissive bulb and real point lighting.
-	var pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.095
-	pole_mesh.bottom_radius = 0.14
-	pole_mesh.height = 4.5
-	pole.mesh = pole_mesh
-	pole.position = Vector3(0, 2.25, 0)
-	var dark_metal := StandardMaterial3D.new()
-	dark_metal.albedo_color = Color(0.095, 0.105, 0.14)
-	dark_metal.metallic = 0.65
-	dark_metal.roughness = 0.35
-	pole.material_override = dark_metal
-	add_child(pole)
-	var arm := MeshInstance3D.new()
-	var arm_mesh := BoxMesh.new()
-	arm_mesh.size = Vector3(1.3, 0.12, 0.14)
-	arm.mesh = arm_mesh
-	arm.position = Vector3(0.58, 4.45, 0)
-	arm.material_override = dark_metal
-	add_child(arm)
-	var housing := MeshInstance3D.new()
-	var housing_mesh := CylinderMesh.new()
-	housing_mesh.top_radius = 0.39
-	housing_mesh.bottom_radius = 0.32
-	housing_mesh.height = 0.22
-	housing.mesh = housing_mesh
-	housing.position = Vector3(1.12, 4.33, 0)
-	housing.material_override = dark_metal
-	add_child(housing)
+	# Decorative forged-metal lantern with tapered shaft, gold trim and glass panels.
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.055, 0.075, 0.10)
+	metal.metallic = 0.82
+	metal.roughness = 0.28
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.48, 0.31, 0.15)
+	bronze.metallic = 0.75
+	bronze.roughness = 0.32
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(1.0, 0.77, 0.40, 0.40)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.emission_enabled = true
+	glass.emission = Color(1.0, 0.56, 0.20)
+	glass.emission_energy_multiplier = 1.8
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_lamp_cylinder(Vector3(0, 0.13, 0), 0.26, 0.37, 0.45, metal)
+	_lamp_cylinder(Vector3(0, 0.34, 0), 0.20, 0.27, 0.34, bronze)
+	_lamp_cylinder(Vector3(0, 1.75, 0), 2.8, 0.085, 0.17, metal)
+	_lamp_cylinder(Vector3(0, 3.19, 0), 0.22, 0.14, 0.10, bronze)
+	_lamp_cylinder(Vector3(0, 3.85, 0), 1.15, 0.075, 0.105, metal)
+	for y in [0.56, 1.02, 2.9, 3.48, 4.35]:
+		_lamp_cylinder(Vector3(0, y, 0), 0.065, 0.14, 0.14, bronze)
+	# Decorative horizontal arm and reinforcing bracket.
+	_lamp_box(Vector3(0.64, 4.38, 0), Vector3(1.36, 0.12, 0.16), metal)
+	_lamp_box(Vector3(1.24, 4.31, 0), Vector3(0.18, 0.18, 0.18), bronze)
+	var brace := MeshInstance3D.new()
+	var brace_mesh := CylinderMesh.new()
+	brace_mesh.top_radius = 0.055
+	brace_mesh.bottom_radius = 0.055
+	brace_mesh.height = 1.30
+	brace.mesh = brace_mesh
+	brace.position = Vector3(0.54, 3.99, 0)
+	brace.rotation.z = -0.70
+	brace.material_override = metal
+	add_child(brace)
+	# Square lantern with metal frames, amber panes and ornamental cap.
+	var cx := 1.30
+	var cy := 4.08
+	_lamp_box(Vector3(cx, cy - 0.35, 0), Vector3(0.70, 0.10, 0.70), bronze)
+	_lamp_box(Vector3(cx, cy + 0.37, 0), Vector3(0.78, 0.10, 0.78), metal)
+	_lamp_box(Vector3(cx, cy + 0.46, 0), Vector3(0.54, 0.12, 0.54), bronze)
+	for dx in [-0.31, 0.31]:
+		for dz in [-0.31, 0.31]:
+			_lamp_box(Vector3(cx + dx, cy, dz), Vector3(0.065, 0.70, 0.065), metal)
+	_lamp_box(Vector3(cx, cy, -0.32), Vector3(0.56, 0.58, 0.025), glass)
+	_lamp_box(Vector3(cx, cy, 0.32), Vector3(0.56, 0.58, 0.025), glass)
+	_lamp_box(Vector3(cx - 0.32, cy, 0), Vector3(0.025, 0.58, 0.56), glass)
+	_lamp_box(Vector3(cx + 0.32, cy, 0), Vector3(0.025, 0.58, 0.56), glass)
 	var bulb := MeshInstance3D.new()
 	var bulb_mesh := SphereMesh.new()
-	bulb_mesh.radius = 0.20
-	bulb_mesh.height = 0.40
+	bulb_mesh.radius = 0.15
+	bulb_mesh.height = 0.30
 	bulb.mesh = bulb_mesh
-	bulb.position = Vector3(1.12, 4.15, 0)
-	var glow_material := StandardMaterial3D.new()
-	glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow_material.albedo_color = Color(1.0, 0.77, 0.39)
-	glow_material.emission_enabled = true
-	glow_material.emission = Color(1.0, 0.64, 0.24)
-	glow_material.emission_energy_multiplier = 3.0
-	bulb.material_override = glow_material
+	bulb.position = Vector3(cx, cy, 0)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.90, 0.62)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.75, 0.38)
+	glow.emission_energy_multiplier = 4.0
+	bulb.material_override = glow
 	add_child(bulb)
 	var light := OmniLight3D.new()
-	light.position = Vector3(1.12, 4.05, 0)
-	light.light_color = Color(1.0, 0.67, 0.34)
-	light.light_energy = 3.4
-	light.omni_range = 16.0
+	light.position = Vector3(cx, cy - 0.10, 0)
+	light.light_color = Color(1.0, 0.70, 0.38)
+	light.light_energy = 4.0
+	light.omni_range = 17.0
 	light.shadow_enabled = true
 	light.shadow_bias = 0.12
 	add_child(light)
