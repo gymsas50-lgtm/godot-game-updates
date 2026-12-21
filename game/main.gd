@@ -7,6 +7,7 @@ const MOUSE_SENSITIVITY := 0.0025
 var player: CharacterBody3D
 var head: Node3D
 var fps_label: Label
+var version_label: Label
 
 func _ready() -> void:
 	Engine.max_fps = 0
@@ -105,6 +106,10 @@ func _build_ui() -> void:
 	fps_label = Label.new()
 	fps_label.position = Vector2(16, 16)
 	ui.add_child(fps_label)
+	version_label = Label.new()
+	version_label.position = Vector2(16, 40)
+	version_label.text = "Версия 2.8.1"
+	ui.add_child(version_label)
 	var crosshair := ColorRect.new()
 	crosshair.color = Color.WHITE
 	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
