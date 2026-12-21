@@ -20,8 +20,29 @@ func _ready() -> void:
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.82, 0.86, 0.91)
+	env.background_mode = Environment.BG_SKY
+	var sky_shader := Shader.new()
+	sky_shader.code = """shader_type sky;
+void sky() {
+    vec3 d = normalize(EYEDIR);
+    float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 horizon = vec3(0.69, 0.79, 0.92);
+    vec3 zenith = vec3(0.15, 0.35, 0.68);
+    vec3 below = vec3(0.79, 0.83, 0.89);
+    float gradient = pow(smoothstep(0.0, 1.0, max(d.y, 0.0)), 0.75);
+    vec3 col = mix(horizon, zenith, gradient);
+    col = mix(below, col, smoothstep(-0.15, 0.03, d.y));
+    vec3 sun_dir = normalize(vec3(0.42, 0.35, -0.75));
+    float glow = pow(max(dot(d, sun_dir), 0.0), 28.0);
+    col += vec3(1.0, 0.69, 0.39) * glow * 0.20;
+    COLOR = col;
+}
+"""
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = sky_shader
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
 	env.ambient_light_energy = 0.8
@@ -34,9 +55,24 @@ func _build_world() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(120, 1, 120)
 	floor_visual.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color.WHITE
-	material.roughness = 1.0
+	var floor_shader := Shader.new()
+	floor_shader.code = """shader_type spatial;
+render_mode cull_back;
+varying vec3 world_pos;
+void vertex() {
+    world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+    vec2 grid = floor(world_pos.xz);
+    float parity = mod(grid.x + grid.y, 2.0);
+    float shade = mix(0.62, 0.79, parity);
+    ALBEDO = vec3(shade);
+    ROUGHNESS = 0.92;
+    METALLIC = 0.0;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = floor_shader
 	floor_visual.material_override = material
 	floor_body.add_child(floor_visual)
 	var collision := CollisionShape3D.new()
