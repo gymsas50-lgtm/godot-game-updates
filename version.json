@@ -1,7 +1,7 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "channel": "stable",
-  "notes": "Continuous procedural wet asphalt shader with organically shaped puddles, soft edges, granular detail and variable reflectivity",
+  "notes": "Cinematic night atmosphere: gentle bloom around LED, subtle volumetric fog and softer spotlight falloff on wet asphalt",
   "package_url": null,
   "sha256": null
 }
