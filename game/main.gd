@@ -86,6 +86,7 @@ void sky() {
 	environment.environment = env
 	add_child(environment)
 	_build_evening_ground()
+	_build_street()
 	_build_lamp()
 	_build_skyline()
 	_build_rain()
@@ -182,6 +183,116 @@ void fragment() {
 	rain.draw_pass_1 = streak
 	add_child(rain)
 
+func _street_box(pos: Vector3, size: Vector3, mat: Material, solid: bool = false) -> void:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.material_override = mat
+	if solid:
+		var body := StaticBody3D.new()
+		body.position = pos
+		body.add_child(visual)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collision.shape = shape
+		body.add_child(collision)
+		add_child(body)
+	else:
+		visual.position = pos
+		add_child(visual)
+
+func _build_street() -> void:
+	# A wide road crosses the view behind the original foreground streetlight.
+	var road_mat := StandardMaterial3D.new()
+	road_mat.albedo_color = Color(0.055, 0.065, 0.078)
+	road_mat.roughness = 0.23
+	road_mat.metallic = 0.10
+	_street_box(Vector3(0, 0.018, -19), Vector3(150, 0.035, 13.5), road_mat)
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.17, 0.19, 0.22)
+	concrete.roughness = 0.83
+	var curb := StandardMaterial3D.new()
+	curb.albedo_color = Color(0.30, 0.32, 0.34)
+	curb.roughness = 0.75
+	for z in [-9.9, -28.1]:
+		_street_box(Vector3(0, 0.085, z), Vector3(150, 0.17, 4.1), concrete, true)
+	var road_edges := [-12.12, -25.88]
+	for z in road_edges:
+		_street_box(Vector3(0, 0.09, z), Vector3(150, 0.18, 0.18), curb, true)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.75, 0.68, 0.49)
+	paint.roughness = 0.64
+	for i in range(-14, 15):
+		_street_box(Vector3(i * 5.0, 0.047, -19), Vector3(2.4, 0.012, 0.12), paint)
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.64, 0.69, 0.72)
+	white.roughness = 0.7
+	for z in [-12.9, -25.1]:
+		_street_box(Vector3(0, 0.046, z), Vector3(145, 0.012, 0.10), white)
+	# Repeated compact streetlights, each casting warm light onto the road.
+	var dark_metal := StandardMaterial3D.new()
+	dark_metal.albedo_color = Color(0.09, 0.12, 0.15)
+	dark_metal.metallic = 0.68
+	var led := StandardMaterial3D.new()
+	led.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	led.albedo_color = Color(1.0, 0.84, 0.60)
+	led.emission_enabled = true
+	led.emission = Color(1.0, 0.77, 0.49)
+	led.emission_energy_multiplier = 3.5
+	for x in [-48.0, -24.0, 24.0, 48.0]:
+		for z in [-10.8, -27.2]:
+			_street_box(Vector3(x, 2.45, z), Vector3(0.14, 4.9, 0.14), dark_metal)
+			var toward := 1.0 if z < -19.0 else -1.0
+			_street_box(Vector3(x, 4.78, z + toward * 0.7), Vector3(0.12, 0.12, 1.5), dark_metal)
+			_street_box(Vector3(x, 4.69, z + toward * 1.28), Vector3(0.44, 0.05, 0.66), led)
+			var light := SpotLight3D.new()
+			light.position = Vector3(x, 4.61, z + toward * 1.28)
+			light.rotation_degrees.x = -90
+			light.light_color = Color(1.0, 0.83, 0.65)
+			light.light_energy = 4.2
+			light.spot_range = 11.0
+			light.spot_angle = 60.0
+			light.spot_angle_attenuation = 1.7
+			light.shadow_enabled = false
+			light.light_volumetric_fog_energy = 0.30
+			add_child(light)
+	# Varied nearby buildings: mixed heights, widths, rooflines and window patterns.
+	var facades := Shader.new()
+	facades.code = """shader_type spatial;
+render_mode unshaded;
+uniform vec3 wall_color : source_color = vec3(0.018,0.027,0.046);
+uniform float floors = 8.0;
+uniform float columns = 5.0;
+uniform float seed = 1.0;
+void fragment() {
+    vec2 grid = UV * vec2(columns, floors);
+    vec2 cell = floor(grid);
+    vec2 f = abs(fract(grid)-0.5);
+    float rnd = fract(sin(dot(cell+seed,vec2(12.9898,78.233)))*43758.5453);
+    float lit = step(0.62,rnd)*(1.0-smoothstep(0.22,0.31,f.x))*(1.0-smoothstep(0.22,0.32,f.y));
+    vec3 warm = mix(vec3(0.30,0.60,1.0),vec3(1.0,0.58,0.27),step(0.45,rnd));
+    ALBEDO = wall_color + warm*lit*0.52;
+}
+"""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19027
+	for i in range(24):
+		var x := -69.0 + i * 6.0
+		var width := rng.randf_range(4.5, 6.5)
+		var height := rng.randf_range(9.0, 26.0)
+		var depth := rng.randf_range(6.0, 11.0)
+		var building_mat := ShaderMaterial.new()
+		building_mat.shader = facades
+		building_mat.set_shader_parameter("wall_color", Color(0.008 + rng.randf()*0.02, 0.014 + rng.randf()*0.018, 0.024 + rng.randf()*0.025))
+		building_mat.set_shader_parameter("floors", round(height/2.5))
+		building_mat.set_shader_parameter("columns", round(width/1.5))
+		building_mat.set_shader_parameter("seed", float(i)*5.3)
+		_street_box(Vector3(x, height/2.0, -37.5-rng.randf_range(0.0,4.0)), Vector3(width, height, depth), building_mat, true)
+		if i % 4 == 0:
+			_street_box(Vector3(x, height+0.25, -37.5), Vector3(width+0.2,0.5,depth+0.5), dark_metal)
+
 func _build_evening_ground() -> void:
 	var floor_body := StaticBody3D.new()
 	floor_body.position = Vector3(0, -0.5, 0)
@@ -230,11 +341,11 @@ void fragment() {
     vec2 slope = v/max(radius,0.001)*ring*wet*0.055;
     slope += (vec2(fine,grain)-0.5)*mix(0.14,0.012,wet);
     NORMAL = normalize(mat3(VIEW_MATRIX)*vec3(slope.x,1.0,slope.y));
-    float stone = 0.13 + (grain - 0.5) * 0.07 + (coarse - 0.5) * 0.05 + (fine - 0.5) * 0.035;
+    float stone = 0.095 + (grain - 0.5) * 0.07 + (coarse - 0.5) * 0.05 + (fine - 0.5) * 0.035;
     vec3 dry_color = vec3(stone * 0.89, stone * 0.94, stone);
     vec3 wet_color = vec3(0.055, 0.065, 0.078);
     ALBEDO = mix(dry_color, wet_color, wet * 0.85);
-    ROUGHNESS = mix(0.77 - damp * 0.12, 0.078 + grain * 0.075, wet);
+    ROUGHNESS = mix(0.77 - damp * 0.12, 0.13 + grain * 0.075, wet);
     METALLIC = mix(0.0, 0.14, wet);
     SPECULAR = 0.55;
 }
@@ -320,7 +431,7 @@ func _build_lamp() -> void:
 	light.position = Vector3(1.72, 4.36, 0)
 	light.rotation_degrees = Vector3(-90, 0, 0)
 	light.light_color = Color(1.0, 0.81, 0.59)
-	light.light_energy = 13.0
+	light.light_energy = 9.0
 	light.spot_range = 17.0
 	light.spot_angle = 56.0
 	light.spot_angle_attenuation = 2.0
@@ -352,7 +463,7 @@ func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = Label.new()
-	info.text = "2.4.0   /   ПОЛНОЧЬ     •     F1 скрыть интерфейс"
+	info.text = "2.5.0   /   ПОЛНОЧЬ     •     F1 скрыть интерфейс"
 	info.position = Vector2(16, 16)
 	ui.add_child(info)
 	fps_label = Label.new()
