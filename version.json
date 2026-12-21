@@ -1,7 +1,7 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "channel": "stable",
-  "notes": "Procedural wet asphalt texture and glossy puddles with screen-space reflections under the LED streetlight",
+  "notes": "Continuous procedural wet asphalt shader with organically shaped puddles, soft edges, granular detail and variable reflectivity",
   "package_url": null,
   "sha256": null
 }
