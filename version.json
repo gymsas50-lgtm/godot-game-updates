@@ -1,7 +1,7 @@
 {
-  "version": "2.6.0",
+  "version": "2.7.0",
   "channel": "stable",
-  "notes": "City visual polish: smaller facade windows, brighter warm street lighting, trees, bollards, reflective signs and crosswalks",
+  "notes": "Clean reset: only a white platform, neutral background and basic player movement",
   "package_url": null,
   "sha256": null
 }
