@@ -1,7 +1,7 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "channel": "stable",
-  "notes": "Cinematic night atmosphere: gentle bloom around LED, subtle volumetric fog and softer spotlight falloff on wet asphalt",
+  "notes": "Night atmosphere polish: lighter fog, clearer stars, improved LED bloom and stronger volumetric light beam",
   "package_url": null,
   "sha256": null
 }
