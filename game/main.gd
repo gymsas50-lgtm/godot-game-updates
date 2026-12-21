@@ -251,13 +251,50 @@ func _build_street() -> void:
 			light.position = Vector3(x, 4.61, z + toward * 1.28)
 			light.rotation_degrees.x = -90
 			light.light_color = Color(1.0, 0.83, 0.65)
-			light.light_energy = 4.2
-			light.spot_range = 11.0
-			light.spot_angle = 60.0
+			light.light_energy = 8.0
+			light.spot_range = 15.0
+			light.spot_angle = 72.0
 			light.spot_angle_attenuation = 1.7
 			light.shadow_enabled = false
-			light.light_volumetric_fog_energy = 0.30
+			light.light_volumetric_fog_energy = 0.55
 			add_child(light)
+	# Street furniture: small bollards, tree silhouettes and reflective road signs.
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.07, 0.095, 0.10)
+	bark.roughness = 0.95
+	var foliage := StandardMaterial3D.new()
+	foliage.albedo_color = Color(0.018, 0.045, 0.044)
+	foliage.roughness = 0.93
+	var reflective := StandardMaterial3D.new()
+	reflective.albedo_color = Color(0.16, 0.33, 0.58)
+	reflective.metallic = 0.35
+	reflective.roughness = 0.24
+	reflective.emission_enabled = true
+	reflective.emission = Color(0.035, 0.09, 0.17)
+	reflective.emission_energy_multiplier = 0.4
+	for i in range(-10, 11):
+		var x := i * 7.0
+		for z in [-9.0, -29.0]:
+			if i % 3 == 0:
+				_street_box(Vector3(x, 1.15, z), Vector3(0.20, 2.3, 0.20), bark)
+				var crown := MeshInstance3D.new()
+				var sphere := SphereMesh.new()
+				sphere.radius = 1.25
+				sphere.height = 2.5
+				crown.mesh = sphere
+				crown.position = Vector3(x, 3.2, z)
+				crown.material_override = foliage
+				add_child(crown)
+			else:
+				_street_box(Vector3(x, 0.35, z), Vector3(0.13, 0.7, 0.13), bark)
+				_street_box(Vector3(x, 0.56, z), Vector3(0.15, 0.09, 0.15), reflective)
+	for x in [-34.0, 34.0]:
+		_street_box(Vector3(x, 1.25, -11.1), Vector3(0.07, 2.5, 0.07), bark)
+		_street_box(Vector3(x, 2.5, -11.1), Vector3(0.7, 0.7, 0.055), reflective)
+	# Crosswalk stripes, slightly raised from the road to avoid z-fighting.
+	for x in [-38.0, 38.0]:
+		for j in range(8):
+			_street_box(Vector3(x, 0.048, -25.0 + j * 1.65), Vector3(0.65, 0.012, 0.82), white)
 	# Varied nearby buildings: mixed heights, widths, rooflines and window patterns.
 	var facades := Shader.new()
 	facades.code = """shader_type spatial;
@@ -271,9 +308,11 @@ void fragment() {
     vec2 cell = floor(grid);
     vec2 f = abs(fract(grid)-0.5);
     float rnd = fract(sin(dot(cell+seed,vec2(12.9898,78.233)))*43758.5453);
-    float lit = step(0.62,rnd)*(1.0-smoothstep(0.22,0.31,f.x))*(1.0-smoothstep(0.22,0.32,f.y));
+    float lit = step(0.68,rnd)*(1.0-smoothstep(0.11,0.18,f.x))*(1.0-smoothstep(0.10,0.17,f.y));
     vec3 warm = mix(vec3(0.30,0.60,1.0),vec3(1.0,0.58,0.27),step(0.45,rnd));
-    ALBEDO = wall_color + warm*lit*0.52;
+    float mortar = step(0.475, f.x)*0.07 + step(0.475, f.y)*0.07;
+    float facade = 0.85 + 0.12*sin(UV.y*80.0) + 0.07*sin(UV.x*41.0);
+    ALBEDO = wall_color*facade + vec3(mortar*0.08) + warm*lit*0.62;
 }
 """
 	var rng := RandomNumberGenerator.new()
@@ -286,8 +325,8 @@ void fragment() {
 		var building_mat := ShaderMaterial.new()
 		building_mat.shader = facades
 		building_mat.set_shader_parameter("wall_color", Color(0.008 + rng.randf()*0.02, 0.014 + rng.randf()*0.018, 0.024 + rng.randf()*0.025))
-		building_mat.set_shader_parameter("floors", round(height/2.5))
-		building_mat.set_shader_parameter("columns", round(width/1.5))
+		building_mat.set_shader_parameter("floors", round(height/1.6))
+		building_mat.set_shader_parameter("columns", round(width/0.85))
 		building_mat.set_shader_parameter("seed", float(i)*5.3)
 		_street_box(Vector3(x, height/2.0, -37.5-rng.randf_range(0.0,4.0)), Vector3(width, height, depth), building_mat, true)
 		if i % 4 == 0:
@@ -463,7 +502,7 @@ func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = Label.new()
-	info.text = "2.5.0   /   ПОЛНОЧЬ     •     F1 скрыть интерфейс"
+	info.text = "2.6.0   /   ПОЛНОЧЬ     •     F1 скрыть интерфейс"
 	info.position = Vector2(16, 16)
 	ui.add_child(info)
 	fps_label = Label.new()
