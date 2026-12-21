@@ -33,14 +33,14 @@ func _build_world() -> void:
 	env.ssr_fade_out = 2.0
 	# Forward+ bloom and a restrained moonlit atmospheric haze.
 	env.glow_enabled = true
-	env.glow_intensity = 0.45
-	env.glow_strength = 0.75
-	env.glow_bloom = 0.10
+	env.glow_intensity = 0.34
+	env.glow_strength = 0.82
+	env.glow_bloom = 0.07
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.055, 0.075, 0.13)
-	env.fog_density = 0.006
+	env.fog_density = 0.0025
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.012
+	env.volumetric_fog_density = 0.0045
 	var sky_shader := Shader.new()
 	sky_shader.code = """shader_type sky;
 void sky() {
@@ -153,7 +153,7 @@ func _build_lamp() -> void:
 	diffuser.albedo_color = Color(0.83, 0.91, 1.0)
 	diffuser.emission_enabled = true
 	diffuser.emission = Color(0.73, 0.83, 1.0)
-	diffuser.emission_energy_multiplier = 2.1
+	diffuser.emission_energy_multiplier = 2.7
 	# The shaft starts flush with the ground; no oversized foot or floating pieces.
 	_lamp_cylinder(Vector3(0, 2.35, 0), 4.7, 0.085, 0.14, metal)
 	# A single horizontal arm, physically joined to the pole.
@@ -166,11 +166,11 @@ func _build_lamp() -> void:
 	light.position = Vector3(1.72, 4.36, 0)
 	light.rotation_degrees = Vector3(-90, 0, 0)
 	light.light_color = Color(0.83, 0.90, 1.0)
-	light.light_energy = 6.8
+	light.light_energy = 7.3
 	light.spot_range = 17.0
-	light.spot_angle = 62.0
-	light.spot_angle_attenuation = 2.4
-	light.light_volumetric_fog_energy = 0.65
+	light.spot_angle = 56.0
+	light.spot_angle_attenuation = 2.0
+	light.light_volumetric_fog_energy = 1.15
 	light.shadow_enabled = false
 	add_child(light)
 
