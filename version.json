@@ -1,7 +1,7 @@
 {
-  "version": "2.8.0",
+  "version": "2.8.1",
   "channel": "stable",
-  "notes": "Gray checkerboard floor shader and blue gradient procedural sky shader",
+  "notes": "Display version 2.8.1 beneath FPS counter",
   "package_url": null,
   "sha256": null
 }
