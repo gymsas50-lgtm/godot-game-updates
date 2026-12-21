@@ -1,7 +1,7 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "channel": "stable",
-  "notes": "Night atmosphere polish: lighter fog, clearer stars, improved LED bloom and stronger volumetric light beam",
+  "notes": "Midnight rain: city lights, moonlit clouds, puddle ripples, curved warm LED lamp and F1 photo mode",
   "package_url": null,
   "sha256": null
 }

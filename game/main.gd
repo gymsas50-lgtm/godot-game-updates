@@ -25,34 +25,57 @@ func _build_world() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.055, 0.075, 0.14)
-	env.ambient_light_energy = 0.08
+	env.ambient_light_color = Color(0.29, 0.39, 0.58)
+	env.ambient_light_energy = 0.31
 	env.ssr_enabled = true
 	env.ssr_max_steps = 48
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
 	# Forward+ bloom and a restrained moonlit atmospheric haze.
 	env.glow_enabled = true
-	env.glow_intensity = 0.34
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_intensity = 0.55
 	env.glow_strength = 0.82
 	env.glow_bloom = 0.07
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.055, 0.075, 0.13)
+	env.fog_light_color = Color(0.14, 0.20, 0.33)
 	env.fog_density = 0.0025
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.0045
+	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_length = 24.0
+	env.volumetric_fog_sky_affect = 0.0
+	env.fog_sky_affect = 0.0
 	var sky_shader := Shader.new()
 	sky_shader.code = """shader_type sky;
+render_mode disable_fog;
+float rnd(vec2 p) {
+    vec3 q = fract(p.xyx * vec3(0.1031,0.1030,0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+float mist(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),
+               mix(rnd(i+vec2(0,1)),rnd(i+vec2(1)),f.x),f.y);
+}
 void sky() {
-    vec3 dir = normalize(EYEDIR);
-    float h = smoothstep(-0.15, 0.7, dir.y);
-    vec3 col = mix(vec3(0.012, 0.021, 0.047), vec3(0.002, 0.004, 0.015), h);
-    col = mix(vec3(0.006, 0.010, 0.022), col, smoothstep(-0.20, 0.02, dir.y));
-    vec3 star_grid = floor(dir * 360.0);
-    float seed = fract(sin(dot(star_grid, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float star = step(0.9988, seed) * smoothstep(0.0, 0.15, dir.y);
-    col += vec3(0.62, 0.76, 1.0) * star * 0.7;
-    COLOR = col;
+    vec3 d = normalize(EYEDIR);
+    float h = max(0.0,d.y);
+    vec3 col = mix(vec3(0.002,0.004,0.015), vec3(0.041,0.078,0.153), exp(-5.5*h));
+    vec2 uv = d.xz / (1.0+h);
+    vec2 grid = uv*195.0;
+    float s = rnd(floor(grid));
+    float star = smoothstep(0.982,1.0,s)*exp(-65.0*dot(fract(grid)-0.5,fract(grid)-0.5));
+    col += vec3(0.59,0.78,1.0)*star*smoothstep(0.09,0.36,h);
+    float r = length(d-normalize(vec3(-0.57,0.41,-1.0)));
+    float disk = 1.0-smoothstep(0.034,0.037,r);
+    vec3 blue = vec3(0.49,0.72,1.0);
+    col += blue*(0.16*exp(-7.0*r)+0.48*exp(-36.0*r)+disk*(2.1+mist(uv*115.0)));
+    vec2 p = d.xz / (h+0.07)*1.8;
+    float cloud = mist(p)*0.54+mist(p*2.15)*0.26+mist(p*4.4)*0.14+mist(p*9.1)*0.06;
+    col = mix(col,blue*(0.014+0.09*exp(-5.0*r)),smoothstep(0.39,0.73,cloud)*0.86);
+    COLOR = col*smoothstep(-0.08,0.015,d.y);
 }
 """
 	var sky_material := ShaderMaterial.new()
@@ -64,13 +87,107 @@ void sky() {
 	add_child(environment)
 	_build_evening_ground()
 	_build_lamp()
+	_build_skyline()
+	_build_rain()
+
+func _build_skyline() -> void:
+	# Two rings share one draw call. UVs follow each tower's floor count.
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode unshaded, cull_back;
+varying vec3 tower;
+void vertex() {
+    tower = INSTANCE_CUSTOM.xyz;
+}
+void fragment() {
+    vec2 p = UV * vec2(tower.x,tower.y);
+    vec2 cell = floor(p);
+    vec2 f = abs(fract(p)-0.5);
+    float n = fract(sin(dot(cell,vec2(31.73,77.13))+tower.z*119.0)*4631.0);
+    float lit = step(0.76,n)*(1.0-smoothstep(0.19,0.33,f.x))*(1.0-smoothstep(0.10,0.24,f.y));
+    vec3 glow = mix(vec3(0.26,0.57,1.0),vec3(1.0,0.51,0.18),step(0.88,n));
+    ALBEDO = vec3(0.002,0.005,0.013)*(0.5+tower.z);
+    if (abs(NORMAL.y)<0.99) {
+        ALBEDO += glow*lit*(0.22+0.83*tower.z)*smoothstep(0.0,0.5,1.0-UV.y);
+    }
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	var blocks := MultiMesh.new()
+	blocks.transform_format = MultiMesh.TRANSFORM_3D
+	blocks.use_custom_data = true
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE
+	blocks.mesh = cube
+	blocks.instance_count = 164
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 246
+	for i in blocks.instance_count:
+		var outer := i >= 82
+		var angle := TAU * (float(i) + (0.5 if outer else 0.0)) / 82.0
+		var radius := 164.0 if outer else 132.0
+		var width := rng.randf_range(8.5, 13.0)
+		var height := rng.randf_range(10.0, 27.0) if outer else rng.randf_range(3.0, 11.0)
+		var basis := Basis(Vector3.UP, angle)
+		var pos := basis.z * radius + Vector3.UP * (height * 0.5 - 1.0)
+		blocks.set_instance_transform(i, Transform3D(basis * Basis.from_scale(Vector3(width, height, 9.0)), pos))
+		blocks.set_instance_custom_data(i, Color(round(width), round(height / 1.55), rng.randf(), 1))
+	var city := MultiMeshInstance3D.new()
+	city.multimesh = blocks
+	city.material_override = mat
+	city.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(city)
+
+func _build_rain() -> void:
+	var rain := GPUParticles3D.new()
+	rain.position = Vector3(1, 5.8, 1)
+	rain.amount = 1900
+	rain.lifetime = 0.85
+	rain.preprocess = 0.85
+	rain.fixed_fps = 0
+	rain.visibility_aabb = AABB(Vector3(-10,-8,-10),Vector3(20,10,20))
+	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var drops := ParticleProcessMaterial.new()
+	drops.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	drops.emission_box_extents = Vector3(8,0.05,8)
+	drops.direction = Vector3(0.09,-1,0)
+	drops.spread = 1.5
+	drops.initial_velocity_min = 7.5
+	drops.initial_velocity_max = 9.0
+	drops.gravity = Vector3(0,-1,0)
+	rain.process_material = drops
+	var streak := QuadMesh.new()
+	streak.size = Vector2(0.009,0.125)
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+varying float strength;
+void vertex() {
+    vec3 p = MODEL_MATRIX[3].xyz;
+    float cone = length(p.xz-vec2(1.72,0.0))/max(0.1,4.42-p.y);
+    strength = (1.0-smoothstep(0.28,1.43,cone))*smoothstep(0.0,0.5,p.y);
+    strength *= smoothstep(0.7,2.0,distance(p,CAMERA_POSITION_WORLD));
+    vec3 offset = INV_VIEW_MATRIX[0].xyz*VERTEX.x+vec3(-0.09,1.0,0.0)*VERTEX.y;
+    POSITION = PROJECTION_MATRIX*VIEW_MATRIX*vec4(p+offset,1.0);
+}
+void fragment() {
+    ALBEDO = vec3(1.0,0.76,0.46);
+    ALPHA = strength*0.32*sin(UV.y*3.14159);
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	streak.material = mat
+	rain.draw_pass_1 = streak
+	add_child(rain)
 
 func _build_evening_ground() -> void:
 	var floor_body := StaticBody3D.new()
 	floor_body.position = Vector3(0, -0.5, 0)
 	var visual := MeshInstance3D.new()
 	var plane := BoxMesh.new()
-	plane.size = Vector3(120, 1, 120)
+	plane.size = Vector3(176, 1, 176)
 	visual.mesh = plane
 	# One continuous shader surface: organic wet patches, soft edges and granular asphalt.
 	# No rectangular overlay meshes or artificial blue puddle color.
@@ -101,12 +218,23 @@ void fragment() {
     float breakup = noise2(p * 1.9 + vec2(41.0, 17.0));
     float wet = smoothstep(0.49, 0.66, pool * 0.72 + breakup * 0.28);
     float near_lamp = 1.0 - smoothstep(4.0, 15.0, length(p - vec2(1.7, 0.0)));
-    wet *= near_lamp;
+    wet *= mix(0.52,1.0,near_lamp);
+    vec2 tile = p*1.65;
+    vec2 cell = floor(tile);
+    float seed = hash21(cell);
+    vec2 v = fract(tile)-0.35-0.3*vec2(seed,hash21(cell+13.2));
+    float age = fract(TIME*1.25+seed*19.0);
+    float radius = length(v);
+    float wave = radius-age*0.32;
+    float ring = sin(wave*134.0)*exp(-wave*wave*700.0)*(1.0-age);
+    vec2 slope = v/max(radius,0.001)*ring*wet*0.055;
+    slope += (vec2(fine,grain)-0.5)*mix(0.14,0.012,wet);
+    NORMAL = normalize(mat3(VIEW_MATRIX)*vec3(slope.x,1.0,slope.y));
     float stone = 0.13 + (grain - 0.5) * 0.07 + (coarse - 0.5) * 0.05 + (fine - 0.5) * 0.035;
     vec3 dry_color = vec3(stone * 0.89, stone * 0.94, stone);
     vec3 wet_color = vec3(0.055, 0.065, 0.078);
     ALBEDO = mix(dry_color, wet_color, wet * 0.85);
-    ROUGHNESS = mix(0.77 - damp * 0.12, 0.095 + grain * 0.10, wet);
+    ROUGHNESS = mix(0.77 - damp * 0.12, 0.078 + grain * 0.075, wet);
     METALLIC = mix(0.0, 0.14, wet);
     SPECULAR = 0.55;
 }
@@ -117,7 +245,7 @@ void fragment() {
 	floor_body.add_child(visual)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(120, 1, 120)
+	shape.size = Vector3(176, 1, 176)
 	collision.shape = shape
 	floor_body.add_child(collision)
 	add_child(floor_body)
@@ -131,7 +259,7 @@ func _lamp_box(pos: Vector3, size: Vector3, material: Material) -> void:
 	visual.material_override = material
 	add_child(visual)
 
-func _lamp_cylinder(pos: Vector3, height: float, top: float, bottom: float, material: Material) -> void:
+func _lamp_cylinder(pos: Vector3, height: float, top: float, bottom: float, material: Material) -> MeshInstance3D:
 	var visual := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = top
@@ -141,6 +269,7 @@ func _lamp_cylinder(pos: Vector3, height: float, top: float, bottom: float, mate
 	visual.position = pos
 	visual.material_override = material
 	add_child(visual)
+	return visual
 
 func _build_lamp() -> void:
 	# Clean contemporary streetlight with a continuous upright and a compact LED head.
@@ -148,16 +277,41 @@ func _build_lamp() -> void:
 	metal.albedo_color = Color(0.12, 0.14, 0.17)
 	metal.metallic = 0.72
 	metal.roughness = 0.37
+	metal.emission_enabled = true
+	metal.emission = Color(0.09,0.13,0.20)
+	metal.emission_energy_multiplier = 0.34
 	var diffuser := StandardMaterial3D.new()
 	diffuser.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	diffuser.albedo_color = Color(0.83, 0.91, 1.0)
+	diffuser.albedo_color = Color(1.0, 0.92, 0.77)
 	diffuser.emission_enabled = true
-	diffuser.emission = Color(0.73, 0.83, 1.0)
-	diffuser.emission_energy_multiplier = 2.7
+	diffuser.emission = Color(1.0, 0.78, 0.51)
+	diffuser.emission_energy_multiplier = 5.5
 	# The shaft starts flush with the ground; no oversized foot or floating pieces.
-	_lamp_cylinder(Vector3(0, 2.35, 0), 4.7, 0.085, 0.14, metal)
-	# A single horizontal arm, physically joined to the pole.
-	_lamp_box(Vector3(0.72, 4.60, 0), Vector3(1.48, 0.12, 0.13), metal)
+	_lamp_cylinder(Vector3(0, 2.05, 0), 4.10, 0.085, 0.14, metal)
+	# Sweep a circular elbow into the straight arm.
+	var curve := TorusMesh.new()
+	curve.inner_radius = 0.415
+	curve.outer_radius = 0.585
+	curve.rings = 64
+	var arrays := curve.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var quarter := PackedInt32Array()
+	for i in range(0, indices.size(), 3):
+		var mid := points[indices[i]] + points[indices[i+1]] + points[indices[i+2]]
+		if mid.x < 0 and mid.z > 0:
+			quarter.append_array(indices.slice(i, i+3))
+	arrays[Mesh.ARRAY_INDEX] = quarter
+	var elbow := MeshInstance3D.new()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	elbow.mesh = mesh
+	elbow.material_override = metal
+	elbow.rotation.x = -PI/2
+	elbow.position = Vector3(0.5,4.1,0)
+	add_child(elbow)
+	var arm := _lamp_cylinder(Vector3(0.90,4.6,0),0.8,0.068,0.085,metal)
+	arm.rotation.z = -PI/2
 	# Slim flat rectangular luminaire, mounted on the arm's far end.
 	_lamp_box(Vector3(1.72, 4.57, 0), Vector3(1.00, 0.15, 0.40), metal)
 	_lamp_box(Vector3(1.72, 4.482, 0), Vector3(0.84, 0.025, 0.31), diffuser)
@@ -165,18 +319,21 @@ func _build_lamp() -> void:
 	var light := SpotLight3D.new()
 	light.position = Vector3(1.72, 4.36, 0)
 	light.rotation_degrees = Vector3(-90, 0, 0)
-	light.light_color = Color(0.83, 0.90, 1.0)
-	light.light_energy = 7.3
+	light.light_color = Color(1.0, 0.81, 0.59)
+	light.light_energy = 13.0
 	light.spot_range = 17.0
 	light.spot_angle = 56.0
 	light.spot_angle_attenuation = 2.0
-	light.light_volumetric_fog_energy = 1.15
-	light.shadow_enabled = false
+	light.light_volumetric_fog_energy = 1.85
+	light.shadow_enabled = true
+	light.light_size = 0.12
+	light.shadow_blur = 1.5
 	add_child(light)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
-	player.position = Vector3(0, 2, 8)
+	player.rotation.y = 0.12
+	player.position = Vector3(3.2, 0.92, 8)
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35
@@ -195,7 +352,7 @@ func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = Label.new()
-	info.text = "WASD move | SPACE jump | ESC cursor | Night | wet reflections | LED streetlight"
+	info.text = "2.4.0   /   ПОЛНОЧЬ     •     F1 скрыть интерфейс"
 	info.position = Vector2(16, 16)
 	ui.add_child(info)
 	fps_label = Label.new()
@@ -213,10 +370,13 @@ func _build_ui() -> void:
 	ui.add_child(crosshair)
 
 func _process(_delta: float) -> void:
-	fps_label.text = "FPS: %d | uncapped" % Engine.get_frames_per_second()
+	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		var ui := info.get_parent() as CanvasLayer
+		ui.visible = not ui.visible
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -226,6 +386,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		head.rotation.x = clamp(head.rotation.x, -1.5, 1.5)
 
 func _physics_process(delta: float) -> void:
+	if player.position.y < -8.0:
+		player.position = Vector3(3.2,0.92,8)
+		player.velocity = Vector3.ZERO
 	if not player.is_on_floor():
 		player.velocity.y -= 9.8 * delta
 	if Input.is_key_pressed(KEY_SPACE) and player.is_on_floor():
@@ -239,3 +402,4 @@ func _physics_process(delta: float) -> void:
 	player.velocity.x = movement.x * SPEED
 	player.velocity.z = movement.z * SPEED
 	player.move_and_slide()
+
